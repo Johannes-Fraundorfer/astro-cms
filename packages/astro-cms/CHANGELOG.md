@@ -3,6 +3,12 @@
 Entries marked **Action needed** require changes in sites that upgrade; the
 `cms-upgrade` skill works through them.
 
+## 0.5.6
+
+No changes needed in sites.
+
+- The logo in the dashboard top bar has a subtle 2px rounded corner.
+
 ## 0.5.5
 
 No changes needed in sites.
