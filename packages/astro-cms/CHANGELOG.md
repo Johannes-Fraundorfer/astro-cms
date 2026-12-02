@@ -3,6 +3,13 @@
 Entries marked **Action needed** require changes in sites that upgrade; the
 `cms-upgrade` skill works through them.
 
+## 0.5.4
+
+No changes needed in sites.
+
+- The dashboard and the sign-in page have a favicon: two corner brackets on
+  a white square, so the CMS tab is easy to find among other tabs.
+
 ## 0.5.3
 
 Documentation only; no changes needed in sites.
