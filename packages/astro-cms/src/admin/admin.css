@@ -54,11 +54,8 @@ button:disabled { cursor: not-allowed; }
   flex: none;
 }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.brand-mark {
-  display: grid; place-items: center;
-  width: 22px; height: 22px; border-radius: 5px;
-  background: #c2f52f; color: #111; font-size: 12px; font-weight: 800;
-}
+.brand-mark { display: block; flex: none; width: 22px; height: 22px; }
+.brand-mark svg { display: block; width: 100%; height: 100%; }
 .brand-env {
   font-size: 11px; font-weight: 500; color: var(--text-2);
   border: 1px solid var(--line-strong); padding: 1px 6px; border-radius: 99px;

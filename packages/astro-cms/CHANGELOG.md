@@ -3,6 +3,14 @@
 Entries marked **Action needed** require changes in sites that upgrade; the
 `cms-upgrade` skill works through them.
 
+## 0.5.5
+
+No changes needed in sites.
+
+- The favicon and the dashboard logo now match the logo's corners and
+  colours: a green top-left and a dark bottom-right bracket on a white tile.
+  The top bar and the sign-in page show this mark in place of the "A" badge.
+
 ## 0.5.4
 
 No changes needed in sites.

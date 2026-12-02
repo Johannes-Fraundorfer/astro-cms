@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
+import { brandMarkSvg } from "../brand.ts";
 import type { CmsConfig, DocumentType } from "../schema.ts";
 import { api, features, setLocale, type Deploy, type DocSummary, type Schema } from "./api.ts";
 import { DeployChip } from "./Deploy.tsx";
@@ -258,7 +259,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark">A</span>
+          <span className="brand-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: brandMarkSvg }} />
           <span className="brand-name">Astro CMS</span>
           {schema.publishTarget === "local" && <span className="brand-env">Local</span>}
         </div>
