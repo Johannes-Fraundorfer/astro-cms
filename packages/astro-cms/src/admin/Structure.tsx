@@ -5,30 +5,20 @@ import { Icon } from "./Icon.tsx";
 import { SortableList } from "./Sortable.tsx";
 import { StatusDot } from "./Status.tsx";
 
+/** The content types: the dashboard's left column. A collection's documents open in a DocList beside it. */
 export function Structure({
   schema,
   activeType,
-  docs,
-  selected,
   onType,
-  onSelect,
-  onCreate,
   mediaActive,
   onMedia,
-  onBulk,
   toast,
 }: {
   schema: Schema;
   activeType?: string;
-  docs: DocSummary[] | null;
-  selected?: { type: string; id: string };
   onType: (type: DocumentType) => void;
-  onSelect: (doc: DocSummary) => void;
-  onCreate: (type: DocumentType) => void;
   mediaActive: boolean;
   onMedia: () => void;
-  /** Runs an action on several documents; resolves true when it ran, so the selection clears. */
-  onBulk: (type: DocumentType, action: BulkAction, ids: string[]) => Promise<boolean>;
   toast: (message: string, tone?: "error" | "info") => void;
 }) {
   const [order, setOrder] = useState(schema.typeOrder);
@@ -55,10 +45,9 @@ export function Structure({
       toast(err instanceof Error ? err.message : "Couldn't save the order", "error");
     });
   };
-  const type = mediaActive ? undefined : schema.types.find((t) => t.name === activeType);
 
   return (
-    <div className={`structure${type?.kind === "collection" ? " has-list" : ""}`}>
+    <div className="structure">
       <nav className="structure-col structure-types" aria-label="Content types">
         <div className="col-head">
           <span className="col-title">Content</span>
@@ -100,24 +89,14 @@ export function Structure({
           </button>
         </div>
       </nav>
-      {type?.kind === "collection" && (
-        <DocList
-          key={type.name}
-          type={type}
-          docs={docs}
-          selected={selected}
-          onSelect={onSelect}
-          onCreate={() => onCreate(type)}
-          onBulk={(action, ids) => onBulk(type, action, ids)}
-        />
-      )}
     </div>
   );
 }
 
 export type BulkAction = "delete" | "duplicate" | "unpublish";
 
-function DocList({
+/** A collection's documents; its own panel next to the content types, so each can be sized apart. */
+export function DocList({
   type,
   docs,
   selected,

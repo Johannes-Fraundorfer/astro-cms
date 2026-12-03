@@ -129,9 +129,7 @@ button:disabled { cursor: not-allowed; }
 /* ------------------------------- Structure ------------------------------- */
 
 .structure { display: grid; grid-template-columns: 1fr; height: 100%; min-height: 0; }
-.structure.has-list { grid-template-columns: minmax(110px, 42%) 1fr; }
 .structure-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; }
-.structure.has-list .structure-types { border-right: 1px solid var(--line); }
 .pane-structure { border-right: 0; }
 .col-head {
   display: flex; align-items: center; justify-content: space-between;

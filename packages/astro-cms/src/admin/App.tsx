@@ -6,7 +6,7 @@ import { api, features, setLocale, type Deploy, type DocSummary, type Schema } f
 import { DeployChip } from "./Deploy.tsx";
 import { Editor } from "./Editor.tsx";
 import { MediaView } from "./Media.tsx";
-import { Structure, type BulkAction } from "./Structure.tsx";
+import { DocList, Structure, type BulkAction } from "./Structure.tsx";
 import { Icon } from "./Icon.tsx";
 
 type Target = { type: string; id: string };
@@ -66,6 +66,7 @@ export default function App() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const terminalPanel = usePanelRef();
   const structurePanel = usePanelRef();
+  const listPanel = usePanelRef();
 
   const config = useMemo<CmsConfig | null>(
     () =>
@@ -244,8 +245,12 @@ export default function App() {
       setShowTerminal(!shown);
       store.set("terminal", shown ? "hidden" : "shown");
     } else setShowStructure(!shown);
-    if (shown) panel?.collapse();
-    else panel?.expand();
+    // The content types and a collection's document list hide and show together.
+    const panels = which === "structure" ? [panel, listPanel.current] : [panel];
+    for (const p of panels) {
+      if (shown) p?.collapse();
+      else p?.expand();
+    }
   };
 
   /* -------------------------------- Render ------------------------------- */
@@ -254,6 +259,7 @@ export default function App() {
   if (!schema || !config) return <div className="boot">Loading…</div>;
 
   const terminalOn = schema.terminal && !!schema.terminalToken;
+  const listDocType = activeType === MEDIA ? undefined : schema.types.find((t) => t.name === activeType && t.kind === "collection");
 
   return (
     <div className="app">
@@ -287,7 +293,7 @@ export default function App() {
             </button>
           )}
           <button type="button" className={`btn btn-ghost${showStructure ? " is-on" : ""}`} aria-pressed={showStructure} onClick={() => toggle("structure")}>
-            <Icon name="panelRight" size={14} /> Structure
+            <Icon name="panelRight" size={14} /> Form
           </button>
           <a className="btn btn-ghost" href="/" target="_blank" rel="noreferrer">
             <Icon name="external" size={14} /> Site
@@ -304,8 +310,9 @@ export default function App() {
         <Panel
           id="structure"
           panelRef={structurePanel}
-          defaultSize="15"
-          minSize={180}
+          defaultSize={190}
+          minSize={140}
+          maxSize={360}
           collapsible
           collapsedSize={0}
           onResize={(size) => setShowStructure(size.asPercentage > 0)}
@@ -314,12 +321,7 @@ export default function App() {
           <Structure
             schema={schema}
             activeType={activeType}
-            docs={docs}
-            selected={target}
             onType={onType}
-            onSelect={(d) => setTarget({ type: d.type, id: d.id })}
-            onCreate={onCreate}
-            onBulk={onBulk}
             toast={toast}
             mediaActive={activeType === MEDIA}
             onMedia={() => {
@@ -329,6 +331,31 @@ export default function App() {
           />
         </Panel>
         <Separator className="sep" />
+        {listDocType && (
+          <>
+            <Panel
+              id="list"
+              panelRef={listPanel}
+              defaultSize={250}
+              minSize={180}
+              maxSize={520}
+              collapsible
+              collapsedSize={0}
+              className="pane pane-structure pane-list"
+            >
+              <DocList
+                key={listDocType.name}
+                type={listDocType}
+                docs={docs}
+                selected={target}
+                onSelect={(d) => setTarget({ type: d.type, id: d.id })}
+                onCreate={() => onCreate(listDocType)}
+                onBulk={(action, ids) => onBulk(listDocType, action, ids)}
+              />
+            </Panel>
+            <Separator className="sep" />
+          </>
+        )}
         <Panel id="main" minSize={620} className="pane">
           <Group className="panes" orientation="vertical">
             <Panel id="editor" minSize={200} className="pane">

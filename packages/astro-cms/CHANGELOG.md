@@ -3,6 +3,14 @@
 Entries marked **Action needed** require changes in sites that upgrade; the
 `cms-upgrade` skill works through them.
 
+## 0.5.8
+
+No changes needed in sites.
+
+- The content types and a collection's document list are separate panels:
+  drag the edge of each to size it on its own.
+- The top-bar button that shows and hides them is called "Form".
+
 ## 0.5.7
 
 No changes needed in sites.
