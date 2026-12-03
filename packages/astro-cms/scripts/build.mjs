@@ -1,6 +1,7 @@
 // Builds dist/: TypeScript compiles .ts/.tsx (JSX included, so sites need no
 // React setup); .astro, .css and hand-written .d.ts files are copied with
-// their relative imports pointed at the compiled .js files.
+// their relative imports pointed at the compiled .js files; .woff2 fonts are
+// copied as they are.
 import { execFileSync } from "node:child_process";
 import { cp, readdir, readFile, rm, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
@@ -31,7 +32,7 @@ async function copyAssets(dir) {
     if (entry.name.endsWith(".astro") || entry.name.endsWith(".d.ts")) {
       await mkdir(dirname(to), { recursive: true });
       await writeFile(to, toJs(await readFile(from, "utf8")));
-    } else if (entry.name.endsWith(".css")) {
+    } else if (entry.name.endsWith(".css") || entry.name.endsWith(".woff2")) {
       await mkdir(dirname(to), { recursive: true });
       await cp(from, to);
     }

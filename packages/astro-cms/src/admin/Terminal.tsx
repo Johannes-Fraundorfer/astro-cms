@@ -65,7 +65,7 @@ function Session({ token, visible }: { token: string; visible: boolean }) {
       fontSize: 12.5,
       cursorBlink: true,
       allowProposedApi: false,
-      theme: { background: "#101114", foreground: "#d4d4d8", cursor: "#22c55e", selectionBackground: "#3b82f655" },
+      theme: { background: "#131722", foreground: "#e8eaf0", cursor: "#b0ceff", selectionBackground: "#b0ceff44" },
     });
     const fit = new FitAddon();
     term.loadAddon(fit);

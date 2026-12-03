@@ -3,6 +3,21 @@
 Entries marked **Action needed** require changes in sites that upgrade; the
 `cms-upgrade` skill works through them.
 
+## 0.5.7
+
+No changes needed in sites.
+
+- The dashboard and the sign-in page use the Astro CMS brand: blue-gray
+  surfaces, a teal Publish button, light blue for focus and live status,
+  peach for drafts and a rose tone for errors. Corners follow a 2/4/8px
+  scale.
+- The dashboard is set in Satoshi (Indian Type Foundry, Fontshare), bundled
+  with the package, so it loads no fonts from a CDN.
+- On the canvas, field outlines and labels are teal and section tabs are
+  dark blue-gray instead of blue and purple.
+- The Published / Draft switch no longer underlines the active tab; the
+  status dot carries the colour.
+
 ## 0.5.6
 
 No changes needed in sites.

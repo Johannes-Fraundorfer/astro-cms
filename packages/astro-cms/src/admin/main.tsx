@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import "./fonts.css";
 import "./admin.css";
 
 // The dashboard is its own small React app, bundled by Astro like any page

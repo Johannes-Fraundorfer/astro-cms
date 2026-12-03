@@ -1,6 +1,7 @@
 ---
 import { brandMarkDataUri, brandMarkSvg } from "../brand.ts";
 import { safeNext } from "../server/auth.ts";
+import "../admin/fonts.css";
 
 export const prerender = false;
 
@@ -27,15 +28,17 @@ const message = error ? (messages[error] ?? "Sign-in failed.") : undefined;
     <style>
       :root {
         color-scheme: dark;
-        --bg: #0f1013;
-        --panel: #14161a;
-        --line: #2a2d34;
-        --line-strong: #373b44;
-        --text: #e6e7ea;
-        --text-2: #a7abb4;
-        --text-3: #767b86;
-        --accent: #3b82f6;
-        --danger: #fca5a5;
+        --bg: #171b27;
+        --panel: #1c2130;
+        --line: #2c3244;
+        --line-strong: #3a4258;
+        --text: #e8eaf0;
+        --text-2: #a9aec0;
+        --text-3: #858b9f;
+        --primary: #187795;
+        --primary-hover: #13627b;
+        --accent: #b0ceff;
+        --danger: #e78a9a;
       }
       * { box-sizing: border-box; }
       html, body { height: 100%; margin: 0; }
@@ -45,14 +48,14 @@ const message = error ? (messages[error] ?? "Sign-in failed.") : undefined;
         padding: 16px;
         background: var(--bg);
         color: var(--text);
-        font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+        font: 14px/1.5 Satoshi, Verdana, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
       main {
         width: min(360px, 100%);
         padding: 32px 28px 28px;
         border: 1px solid var(--line);
-        border-radius: 12px;
+        border-radius: 8px;
         background: var(--panel);
       }
       .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; font-weight: 600; }
@@ -63,20 +66,20 @@ const message = error ? (messages[error] ?? "Sign-in failed.") : undefined;
       label { display: block; margin-bottom: 6px; font-weight: 600; }
       input {
         display: block; width: 100%; height: 40px; padding: 0 12px;
-        border: 1px solid var(--line-strong); border-radius: 7px;
+        border: 1px solid var(--line-strong); border-radius: 4px;
         background: var(--bg); color: var(--text); font: inherit; outline: none;
       }
       input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
       button {
         width: 100%; height: 40px; margin-top: 16px;
-        border: 0; border-radius: 7px; background: var(--accent); color: #fff;
+        border: 0; border-radius: 4px; background: var(--primary); color: #fff;
         font: inherit; font-weight: 600; cursor: pointer;
       }
-      button:hover { background: #2f6fdc; }
+      button:hover { background: var(--primary-hover); }
       button:disabled { opacity: 0.6; cursor: progress; }
-      .notice { margin: 0 0 16px; padding: 10px 12px; border-radius: 7px; font-size: 13px; }
-      .notice.error { background: #2a1215; border: 1px solid #7f1d1d; color: var(--danger); }
-      .notice.info { background: #13233f; border: 1px solid #1d3a6b; color: #bcd4ff; }
+      .notice { margin: 0 0 16px; padding: 10px 12px; border-radius: 4px; font-size: 13px; }
+      .notice.error { background: #3a1f2a; border: 1px solid #6e3243; color: var(--danger); }
+      .notice.info { background: #263552; border: 1px solid #3d5680; color: var(--accent); }
       footer { margin-top: 20px; color: var(--text-3); font-size: 12px; text-align: center; }
       footer a { color: inherit; }
     </style>

@@ -18,18 +18,18 @@ export const overlayScript = String.raw`
     // Boxes live in a fixed, clipping layer the size of the viewport, so an outline around a full-width section can't make the page scroll.
     ".cms-layer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:2147483646}",
     ".cms-layer.is-scrolling *{transition:none!important}",
-    ".cms-box{position:absolute;pointer-events:none;z-index:2147483646;border:1.5px solid #3b82f6;border-radius:3px;transition:all .08s ease-out}",
-    ".cms-box.is-block{border-style:dashed;border-color:#a78bfa}",
-    ".cms-box.is-selected{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25)}",
-    ".cms-tag{position:absolute;pointer-events:auto;z-index:2147483647;font:500 11px/1 ui-sans-serif,system-ui,sans-serif;color:#fff;background:#3b82f6;padding:4px 6px;border-radius:3px 3px 0 0;white-space:nowrap;cursor:pointer;transform:translateY(-100%)}",
-    ".cms-tag.is-block{background:#7c3aed;display:flex;align-items:center;gap:2px;padding:0 2px 0 0}",
-    ".cms-tag.is-inside{transform:none;border-radius:0 0 3px 0}",
+    ".cms-box{position:absolute;pointer-events:none;z-index:2147483646;border:1.5px solid #187795;border-radius:2px;transition:all .08s ease-out}",
+    ".cms-box.is-block{border-style:dashed;border-color:#212738}",
+    ".cms-box.is-selected{border:2px solid #187795;box-shadow:0 0 0 3px rgba(176,206,255,.7)}",
+    ".cms-tag{position:absolute;pointer-events:auto;z-index:2147483647;font:500 11px/1 Satoshi,ui-sans-serif,system-ui,sans-serif;color:#fff;background:#187795;padding:4px 6px;border-radius:2px 2px 0 0;white-space:nowrap;cursor:pointer;transform:translateY(-100%)}",
+    ".cms-tag.is-block{background:#212738;display:flex;align-items:center;gap:2px;padding:0 2px 0 0}",
+    ".cms-tag.is-inside{transform:none;border-radius:0 0 2px 0}",
     ".cms-tag-label{padding:4px 6px}",
-    ".cms-tag button{all:unset;display:grid;place-items:center;width:20px;height:19px;border-radius:2px;cursor:pointer;font:600 12px/1 ui-sans-serif,system-ui,sans-serif;color:#fff}",
+    ".cms-tag button{all:unset;display:grid;place-items:center;width:20px;height:19px;border-radius:2px;cursor:pointer;font:600 12px/1 Satoshi,ui-sans-serif,system-ui,sans-serif;color:#fff}",
     ".cms-tag button:hover{background:rgba(255,255,255,.2)}",
     ".cms-tag-sep{width:1px;align-self:stretch;margin:3px 2px;background:rgba(255,255,255,.3)}",
     ".cms-flash{animation:cms-flash 1s ease-out}",
-    "@keyframes cms-flash{0%{box-shadow:0 0 0 4px rgba(59,130,246,.6)}100%{box-shadow:0 0 0 0 rgba(59,130,246,0)}}",
+    "@keyframes cms-flash{0%{box-shadow:0 0 0 4px rgba(176,206,255,.85)}100%{box-shadow:0 0 0 0 rgba(176,206,255,0)}}",
   ].join("");
   document.head.appendChild(css);
 

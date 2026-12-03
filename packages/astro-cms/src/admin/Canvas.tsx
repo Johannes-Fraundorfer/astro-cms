@@ -81,7 +81,7 @@ export const Canvas = forwardRef<CanvasHandle, { path: string; onMessage: (msg: 
           {loading && <div className="canvas-loading">Loading preview…</div>}
           <iframe ref={frame} title="Page preview" src={src} style={{ width: widths[width] }} />
         </div>
-        <p className="canvas-hint">Click text to edit it in place. Click a section's purple tab to open its fields; its buttons move, add, duplicate or remove sections.</p>
+        <p className="canvas-hint">Click text to edit it in place. Click a section's dark tab to open its fields; its buttons move, add, duplicate or remove sections.</p>
       </div>
     );
   },
