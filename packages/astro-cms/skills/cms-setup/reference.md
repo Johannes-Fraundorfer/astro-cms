@@ -209,7 +209,6 @@ Secrets, read through `astro:env`:
 
 | Name | Where | Purpose |
 | --- | --- | --- |
-| `CMS_PASSWORD` | Worker secret; `.dev.vars` locally (optional) | Setup key: needed to create the first editor account while there is none. Editors then sign in with email and password (accounts in D1, `cms_users`). Without it a deployed site can't be set up. Logins are limited to 10 failures per IP per 15 minutes. |
 | `CMS_GITHUB_TOKEN` | Worker secret | Fine-grained token, Contents read/write (+ Checks read for failed-build reporting) on the site repo only. Needed to publish from the deployed dashboard. |
 
 Tokens and passwords are the site owner's to create and paste. Never ask for

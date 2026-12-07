@@ -148,14 +148,13 @@ Tell the user what only they can do, and do the rest:
    `["/admin", "/admin/*", "/api/cms/*", "/_cms/*", "/_image"]`. Without it,
    browser navigations to `/admin` get the static 404 page.
 3. The user sets, in the Cloudflare dashboard or with `npx wrangler secret put`:
-   - `CMS_PASSWORD`: the setup key. While there are no editor accounts,
-     `/admin/login` asks for it to create the first account (email and
-     password); editors then add each other under Users in the dashboard.
-     Long and random (a password manager's 20+ characters).
    - `CMS_GITHUB_TOKEN`: a fine-grained token for the site repo only, with
      Contents read/write and Checks read.
    For more protection, put Cloudflare Access in front of `/admin*`.
-4. Optional: `deploy: { url }` in `cms.config.ts` for the deploy status chip.
+4. The user creates the first editor account themselves, in their own
+   terminal: `npx astro-cms create-user <their email>`. It asks for the
+   password, so never run it for them or ask for the password in chat.
+5. Optional: `deploy: { url }` in `cms.config.ts` for the deploy status chip.
 
 Never ask for these values in chat or write them into files.
 

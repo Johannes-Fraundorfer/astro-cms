@@ -13,11 +13,13 @@ Entries marked **Action needed** require changes in sites that upgrade; the
   out, changing a password or removing an account ends them at once.
 - The **Users** button in the top bar lists accounts, adds and removes
   them, and changes your own password. Every account has the same rights.
-- `CMS_PASSWORD` no longer signs anyone in. It's the setup key: on a site
-  with no accounts, `/admin/login` asks for it once to create the first
-  account. After upgrading, open `/admin/login` and create yours.
-- `CMS_SESSION_SECRET` is no longer used; it can be deleted from the Worker.
-  Everyone is signed out once by the upgrade.
+- Create the first account with `npx astro-cms create-user you@example.com`
+  in the site's folder: it asks for the password, hashes it locally and
+  writes it to D1 with your wrangler login. `npx astro-cms init` offers it
+  once the D1 database exists. Deployed sites have no sign-up form.
+  `--reset-password` sets a new password if you're locked out.
+- `CMS_PASSWORD` and `CMS_SESSION_SECRET` are no longer used; delete them
+  from the Worker. Everyone is signed out once by the upgrade.
 - Under `astro dev`, the dashboard needs no login until the local database
   has an account.
 - All dashboard icons come from Lucide (lucide-react). In the content list,

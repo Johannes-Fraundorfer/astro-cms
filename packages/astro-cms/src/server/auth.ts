@@ -1,4 +1,3 @@
-import { getSecret } from "astro:env/server";
 import { database as connect } from "virtual:cms/storage";
 import { countUsers } from "./users.ts";
 
@@ -7,26 +6,10 @@ const MAX_FAILURES = 10;
 const WINDOW_MS = 15 * 60 * 1000;
 
 /**
- * The site's setup key: with no accounts yet, whoever creates the first one
- * must know it. Once accounts exist it no longer signs anyone in.
+ * Logins are always required on a deployed site. Under `astro dev` they're
+ * required once the local database has an account.
  */
-export const cmsPassword = () => getSecret("CMS_PASSWORD") || undefined;
-
-/**
- * Logins are required on a deployed site. Under `astro dev` they're required
- * once the local database has an account (or `.dev.vars` sets CMS_PASSWORD).
- */
-export const authRequired = async () => !__CMS_DEV__ || !!cmsPassword() || (await countUsers()) > 0;
-
-const encoder = new TextEncoder();
-
-export function timingSafeEqual(a: string, b: string) {
-  const x = encoder.encode(a);
-  const y = encoder.encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-  return diff === 0;
-}
+export const authRequired = async () => !__CMS_DEV__ || (await countUsers()) > 0;
 
 /* ---------------------------- Brute-force limit ---------------------------- */
 

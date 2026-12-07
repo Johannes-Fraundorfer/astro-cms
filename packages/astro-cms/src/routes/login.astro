@@ -1,6 +1,6 @@
 ---
 import { brandMarkDataUri, brandMarkSvg } from "../brand.ts";
-import { cmsPassword, safeNext } from "../server/auth.ts";
+import { safeNext } from "../server/auth.ts";
 import { MIN_PASSWORD, countUsers, normalizeEmail } from "../server/users.ts";
 import "../admin/fonts.css";
 
@@ -11,22 +11,20 @@ const error = Astro.url.searchParams.get("error");
 const email = normalizeEmail(Astro.url.searchParams.get("email"));
 const signedOut = Astro.url.searchParams.has("signedOut");
 
-/** With no accounts yet, the page creates the first one instead of signing in. */
-const setup = (await countUsers()) === 0;
-const needsKey = setup && !!cmsPassword();
-const unset = setup && !needsKey && !__CMS_DEV__;
+const noAccounts = (await countUsers()) === 0;
+/** Under `astro dev`, with no accounts yet, the page creates the first one. Deployed sites never offer sign-up. */
+const setup = noAccounts && __CMS_DEV__;
+const unset = noAccounts && !__CMS_DEV__;
 
 const messages: Record<string, string> = {
   wrong: "That email and password don't match an account.",
   locked: "Too many attempts. Try again in 15 minutes.",
-  unset: "No setup key is set for this site yet. Add a CMS_PASSWORD secret to the Worker, then create the first account here.",
-  setupKey: "That setup key isn't right.",
   mismatch: "The two passwords don't match.",
   email: "Enter a valid email address.",
   weak: `Use a password of at least ${MIN_PASSWORD} characters.`,
   exists: "An account already exists. Sign in with it.",
 };
-const message = unset ? messages.unset : error ? (messages[error] ?? "Sign-in failed.") : undefined;
+const message = error && !unset ? (messages[error] ?? "Sign-in failed.") : undefined;
 ---
 
 <!doctype html>
@@ -93,6 +91,7 @@ const message = unset ? messages.unset : error ? (messages[error] ?? "Sign-in fa
       .notice { margin: 0 0 16px; padding: 10px 12px; border-radius: 4px; font-size: 13px; }
       .notice.error { background: #3a1f2a; border: 1px solid #6e3243; color: var(--danger); }
       .notice.info { background: #263552; border: 1px solid #3d5680; color: var(--accent); }
+      .notice code { display: block; margin-top: 8px; padding: 6px 8px; border-radius: 4px; background: var(--bg); color: var(--text); font-size: 12px; user-select: all; }
       footer { margin-top: 20px; color: var(--text-3); font-size: 12px; text-align: center; }
       footer a { color: inherit; }
     </style>
@@ -104,8 +103,7 @@ const message = unset ? messages.unset : error ? (messages[error] ?? "Sign-in fa
         <>
           <h1>Create your account</h1>
           <p>
-            This site has no editor accounts yet. Create the first one{needsKey ? " with the site's setup key (its CMS_PASSWORD secret)" : ""}. You can add more
-            from the dashboard.
+            This local dashboard has no editor accounts yet. Create the first one; you can add more from the dashboard.
           </p>
         </>
       ) : (
@@ -116,6 +114,12 @@ const message = unset ? messages.unset : error ? (messages[error] ?? "Sign-in fa
       )}
       {message && <div class="notice error" role="alert">{message}</div>}
       {signedOut && !message && <div class="notice info" role="status">You're signed out.</div>}
+      {unset && (
+        <div class="notice info" role="status">
+          This site has no editor accounts yet. The site owner creates the first one from the project folder:
+          <code>npx astro-cms create-user you@example.com</code>
+        </div>
+      )}
       {!unset && (
         <form method="post" action={setup ? "/api/cms/auth/setup" : "/api/cms/auth/login"}>
           <input type="hidden" name="next" value={next} />
@@ -135,12 +139,6 @@ const message = unset ? messages.unset : error ? (messages[error] ?? "Sign-in fa
             <>
               <label for="confirm">Repeat password</label>
               <input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength={MIN_PASSWORD} required />
-            </>
-          )}
-          {needsKey && (
-            <>
-              <label for="setupKey">Setup key</label>
-              <input id="setupKey" name="setupKey" type="password" autocomplete="off" required />
             </>
           )}
           <button type="submit">{setup ? "Create account" : "Sign in"}</button>

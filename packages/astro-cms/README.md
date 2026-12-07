@@ -186,26 +186,30 @@ npx astro-cms doctor
 9. Secrets on the Worker:
 
    ```bash
-   npx wrangler secret put CMS_PASSWORD
    npx wrangler secret put CMS_GITHUB_TOKEN
    ```
 
-   - `CMS_PASSWORD`: the setup key. While the site has no editor accounts,
-     `/admin/login` asks for it to create the first one (email and password).
-     After that, editors sign in with their own accounts and add each other
-     under **Users** in the dashboard. Make it long and random.
    - `CMS_GITHUB_TOKEN`: a fine-grained token for the site's repository only,
      with Contents read/write and Checks read.
 
-   Accounts live in the D1 database (`cms_users`; passwords hashed with
-   PBKDF2-SHA256, sessions stored server-side and revoked on sign-out). Under
-   `astro dev` the dashboard needs no login until the local database has an
-   account. Locked out of every account? Run
-   `npx wrangler d1 execute <db> --remote --command "DELETE FROM cms_sessions; DELETE FROM cms_users"`
-   and create a new first account with the setup key. See
-   [SECURITY.md](https://github.com/Johannes-Fraundorfer/astro-cms/blob/main/SECURITY.md).
+10. The first editor account, from the project folder (needs your wrangler
+    login; the password is typed in the terminal and only its hash is sent):
 
-10. Optional, video uploads: bind an R2 bucket as `CMS_MEDIA` and set
+    ```bash
+    npx astro-cms create-user you@example.com
+    ```
+
+    `npx astro-cms init` offers this too once the D1 database exists. More
+    editors are added under **Users** in the dashboard. A deployed site never
+    shows a sign-up form. Locked out? The same command with
+    `--reset-password` sets a new one. Add `--local` for the `astro dev`
+    database (where the dashboard needs no login until it has an account).
+
+    Accounts live in D1 (`cms_users`): passwords hashed with PBKDF2-SHA256,
+    sessions stored server-side and ended on sign-out. See
+    [SECURITY.md](https://github.com/Johannes-Fraundorfer/astro-cms/blob/main/SECURITY.md).
+
+11. Optional, video uploads: bind an R2 bucket as `CMS_MEDIA` and set
     `media.videoUrl` in `cms.config.ts` to its public URL. Without a bucket,
     `video` fields take links to videos hosted elsewhere.
 

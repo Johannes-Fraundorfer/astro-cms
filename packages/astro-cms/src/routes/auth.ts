@@ -2,11 +2,9 @@ import type { APIContext, APIRoute } from "astro";
 import {
   SESSION_COOKIE,
   clearFailures,
-  cmsPassword,
   isLockedOut,
   recordFailure,
   safeNext,
-  timingSafeEqual,
 } from "../server/auth.ts";
 import {
   UserError,
@@ -44,7 +42,8 @@ const pause = () => new Promise((r) => setTimeout(r, 600));
 /**
  * Form posts from the login page:
  * - `POST /api/cms/auth/login` {email, password}
- * - `POST /api/cms/auth/setup` {email, password, setupKey}: the first account, only while there is none
+ * - `POST /api/cms/auth/setup` {email, password, confirm}: the first account, only under `astro dev` while
+ *   there is none. Deployed sites get theirs from `npx astro-cms create-user`, so there's no sign-up to attack.
  * - `POST /api/cms/auth/logout`
  */
 export const POST: APIRoute = async (ctx) => {
@@ -65,15 +64,8 @@ export const POST: APIRoute = async (ctx) => {
   if (await isLockedOut(ip)) return back(ctx, next, "locked", email);
 
   if (params.action === "setup") {
+    if (!__CMS_DEV__) return new Response("Not found", { status: 404 });
     if ((await countUsers()) > 0) return back(ctx, next, "exists");
-    const key = cmsPassword();
-    // A deployed site can only be claimed by someone who knows its CMS_PASSWORD.
-    if (!key && !__CMS_DEV__) return back(ctx, next, "unset");
-    if (key && !timingSafeEqual(form.get("setupKey")?.toString() ?? "", key)) {
-      await recordFailure(ip);
-      await pause();
-      return back(ctx, next, "setupKey", email);
-    }
     if (password !== (form.get("confirm")?.toString() ?? "")) return back(ctx, next, "mismatch", email);
     try {
       const user = await createUser(email, password);

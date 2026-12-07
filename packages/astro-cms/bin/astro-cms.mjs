@@ -5,9 +5,12 @@
 //   npx astro-cms init          ask about the stack, then set up config, types and skills
 //   npx astro-cms sync-skills   refresh the skills from the installed version
 //   npx astro-cms doctor        check the site's setup and say what's missing
+//   npx astro-cms create-user   add an editor account to the site's D1 database
 
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync, lstatSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { pbkdf2Sync, randomBytes, randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -285,14 +288,214 @@ async function init(argv) {
   ]
     .filter(Boolean)
     .join(" ");
+  const account = await offerFirstAccount(flags);
   say(
     "",
     "Next: ask your coding agent to set up the CMS (it follows the cms-setup skill).",
     "It models the content, wires the integration and pages, and prepares Cloudflare.",
     "Check progress any time: npx astro-cms doctor",
+    ...(account ? [] : ["Once the D1 database exists, create your editor account: npx astro-cms create-user you@example.com"]),
     "",
     `Same answers without questions: npx astro-cms init ${flagLine}`,
   );
+}
+
+/* -------------------------------- accounts -------------------------------- */
+
+// Must match src/server/users.ts: same table, same hash format.
+const PBKDF2_ITERATIONS = 100_000;
+const MIN_PASSWORD = 10;
+const USER_TABLES = [
+  "CREATE TABLE IF NOT EXISTS cms_users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS cms_sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL)",
+];
+
+function hashPassword(password) {
+  const salt = randomBytes(16);
+  const hash = pbkdf2Sync(password, salt, PBKDF2_ITERATIONS, 32, "sha256");
+  return `pbkdf2-sha256$${PBKDF2_ITERATIONS}$${salt.toString("base64")}$${hash.toString("base64")}`;
+}
+
+const sql = (value) => `'${String(value).replace(/'/g, "''")}'`;
+
+/** The D1 database bound as CMS_DB: its name, and whether it has been created on Cloudflare yet. */
+function cmsDatabase() {
+  const file = firstExisting("wrangler.jsonc", "wrangler.json", "wrangler.toml");
+  const text = read(file) ?? "";
+  const block = file?.endsWith(".toml")
+    ? text.split(/\[\[d1_databases\]\]/).find((b) => /binding\s*=\s*["']CMS_DB["']/.test(b))
+    : text.match(/\{[^{}]*["']binding["']\s*:\s*["']CMS_DB["'][^{}]*\}/)?.[0];
+  const name = block?.match(/database_name["']?\s*[:=]\s*["']([^"']+)["']/)?.[1];
+  const id = block?.match(/database_id["']?\s*[:=]\s*["']([^"']+)["']/)?.[1];
+  return name ? { name, created: !!id && !/^[0-]+$/.test(id) } : undefined;
+}
+
+/** The site's own wrangler, run with this Node (no shell, so nothing in the arguments is interpreted). */
+function wranglerBin() {
+  for (let dir = site; ; dir = dirname(dir)) {
+    const bin = join(dir, "node_modules", "wrangler", "bin", "wrangler.js");
+    if (existsSync(bin)) return bin;
+    if (dirname(dir) === dir) throw new Error("wrangler isn't installed in this site. Run: npm install -D wrangler");
+  }
+}
+
+/** Runs SQL against the site's D1 database through wrangler; returns the parsed `--json` results. */
+function d1(database, where, statements) {
+  const file = join(tmpdir(), `astro-cms-${randomUUID()}.sql`);
+  writeFileSync(file, statements.join(";\n") + ";\n", { mode: 0o600 });
+  try {
+    const args = ["d1", "execute", database, `--${where}`, "--file", file, "--json", "--yes"];
+    const run = spawnSync(process.execPath, [wranglerBin(), ...args], {
+      cwd: site,
+      encoding: "utf8",
+      stdio: ["inherit", "pipe", "pipe"],
+    });
+    let parsed;
+    try {
+      parsed = JSON.parse(run.stdout);
+    } catch {
+      /* not JSON: an error message */
+    }
+    if (run.status !== 0 || !Array.isArray(parsed)) {
+      const message = parsed?.error?.text ?? `${run.stdout ?? ""}${run.stderr ?? ""}`.trim();
+      throw new Error(message || `wrangler exited with ${run.status}`);
+    }
+    return parsed;
+  } finally {
+    rmSync(file, { force: true });
+  }
+}
+
+/** Reads a line without echoing it (for passwords). */
+function askHidden(question) {
+  return new Promise((resolve, reject) => {
+    const { stdin, stdout } = process;
+    stdout.write(question);
+    let value = "";
+    stdin.setRawMode(true);
+    stdin.resume();
+    stdin.setEncoding("utf8");
+    const done = (err) => {
+      stdin.setRawMode(false);
+      stdin.pause();
+      stdin.off("data", onData);
+      stdout.write("\n");
+      if (err) reject(err);
+      else resolve(value);
+    };
+    const onData = (chunk) => {
+      for (const ch of chunk) {
+        if (ch === "\r" || ch === "\n") return done();
+        if (ch === "\u0003") return done(new Error("Cancelled."));
+        if (ch === "\u007f" || ch === "\b") value = value.slice(0, -1);
+        else if (ch >= " ") value += ch;
+      }
+    };
+    stdin.on("data", onData);
+  });
+}
+
+async function askNewPassword() {
+  for (;;) {
+    const password = await askHidden(`Password (at least ${MIN_PASSWORD} characters): `);
+    if (password.length < MIN_PASSWORD) {
+      say(`Too short: use at least ${MIN_PASSWORD} characters.`);
+      continue;
+    }
+    if ((await askHidden("Repeat password: ")) !== password) {
+      say("The passwords don't match. Try again.");
+      continue;
+    }
+    return password;
+  }
+}
+
+/**
+ * Creates an editor account, or with `reset` sets a new password on one and
+ * signs it out everywhere. The password is typed here and only its hash leaves
+ * this machine; wrangler writes it with the user's own Cloudflare login, so
+ * there is no sign-up form on the site to attack.
+ */
+async function createAccount({ email, where, reset, database }) {
+  email = String(email ?? "").trim().toLowerCase();
+  if (!/^[^\s@'"]+@[^\s@'"]+\.[^\s@'"]+$/.test(email)) throw new Error(`"${email}" isn't a valid email address.`);
+  if (!process.stdin.isTTY) throw new Error("Run this in a terminal: it asks for the password, which is never passed as an argument.");
+  const password = await askNewPassword();
+  const hash = hashPassword(password);
+  say(`${reset ? "Setting the password" : "Creating the account"} in the ${where} database "${database}"…`);
+  if (reset) {
+    const results = d1(database, where, [
+      ...USER_TABLES,
+      `DELETE FROM cms_sessions WHERE user_id IN (SELECT id FROM cms_users WHERE email = ${sql(email)})`,
+      `UPDATE cms_users SET password_hash = ${sql(hash)} WHERE email = ${sql(email)}`,
+      `SELECT COUNT(*) AS n FROM cms_users WHERE email = ${sql(email)}`,
+    ]);
+    if (!results.at(-1)?.results?.[0]?.n) throw new Error(`There's no account for ${email}. Create it with: npx astro-cms create-user ${email}`);
+    say(`✓ New password set for ${email}. Their sessions were signed out.`);
+    return;
+  }
+  try {
+    d1(database, where, [
+      ...USER_TABLES,
+      `INSERT INTO cms_users (id, email, password_hash, created_at) VALUES (${sql(randomUUID())}, ${sql(email)}, ${sql(hash)}, ${Date.now()})`,
+    ]);
+  } catch (err) {
+    if (/UNIQUE/i.test(err.message)) throw new Error(`There's already an account for ${email}. To set a new password: npx astro-cms create-user ${email} --reset-password`);
+    throw err;
+  }
+  say(`✓ Account created for ${email}. Sign in at /admin.`);
+}
+
+async function createUserCommand(argv) {
+  requireAstroSite();
+  const { values: flags, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      local: { type: "boolean" },
+      remote: { type: "boolean" },
+      "reset-password": { type: "boolean" },
+      database: { type: "string" },
+    },
+  });
+  const found = cmsDatabase();
+  const database = flags.database ?? found?.name;
+  if (!database) {
+    console.error("No D1 database is bound as CMS_DB in the wrangler config. Add one first, or pass --database <name>.");
+    process.exit(1);
+  }
+  if (!positionals[0]) {
+    console.error("Usage: npx astro-cms create-user <email> [--local] [--reset-password]");
+    process.exit(1);
+  }
+  try {
+    await createAccount({ email: positionals[0], where: flags.local ? "local" : "remote", reset: !!flags["reset-password"], database });
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
+}
+
+/** At the end of init: the first account, when the site's D1 database already exists. */
+async function offerFirstAccount(flags) {
+  const database = cmsDatabase();
+  if (!database?.created || !process.stdin.isTTY || flags.yes) return false;
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  let email;
+  try {
+    say("", `Create the first editor account now? It goes straight into the D1 database "${database.name}".`);
+    email = (await rl.question("Email (leave empty to skip): ")).trim();
+  } finally {
+    rl.close();
+  }
+  if (!email) return false;
+  try {
+    await createAccount({ email, where: "remote", database: database.name });
+    return true;
+  } catch (err) {
+    say(err.message);
+    return false;
+  }
 }
 
 /* --------------------------------- doctor --------------------------------- */
@@ -333,11 +536,12 @@ function doctor() {
   const ignores = missingIgnores();
   check(!ignores.length, ".gitignore keeps local state and secrets out of git", `add ${ignores.join(", ")} to .gitignore (or run npx astro-cms init)`);
 
+  info("Editor accounts: npx astro-cms create-user <email> adds one (--local for astro dev, --reset-password if locked out).");
   const marked = countMatches(join(site, "src"), /cmsAttrs\(/);
   info(`${marked} file(s) in src mark editable markup with cmsAttrs`);
   const cmsConfig = read(firstExisting("cms.config.ts", "cms.config.mjs") ?? "") ?? "";
   if (/target:\s*["']github["']/.test(cmsConfig)) {
-    info("Publishing to GitHub: the deployed site needs the secrets CMS_PASSWORD and CMS_GITHUB_TOKEN (wrangler secret put).");
+    info("Publishing to GitHub: the deployed site needs the secret CMS_GITHUB_TOKEN (wrangler secret put).");
   }
 
   for (const r of results) {
@@ -380,6 +584,7 @@ else if (command === "sync-skills") {
   requireAstroSite();
   syncSkills();
 } else if (command === "doctor") doctor();
+else if (command === "create-user") await createUserCommand(process.argv.slice(3));
 else if (command === "--version" || command === "-v") say(version);
 else {
   say(
@@ -389,5 +594,7 @@ else {
     "                flags: --framework --host --publish --repo --branch --locales --site-url --yes",
     "  sync-skills   refresh the skills after updating the package",
     "  doctor        check the site's setup and list what's missing",
+    "  create-user   add an editor account: create-user <email> [--local] [--reset-password]",
+    "                the password is asked for in the terminal; written with your wrangler login",
   );
 }

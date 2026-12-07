@@ -23,8 +23,9 @@ gets in can change and publish its content. What the package does:
   unknown emails take as long to reject as wrong passwords. After 10 failed
   logins from an IP within 15 minutes, that IP is locked out for the rest of
   the window.
-- The first account can only be created while there is none, and only with
-  the site's setup key (`CMS_PASSWORD`).
+- A deployed site has no sign-up form. The first account is created with
+  `npx astro-cms create-user`, which hashes the password on the owner's
+  machine and writes it to D1 with their own Cloudflare (wrangler) login.
 - Sessions are random tokens in an httpOnly, `SameSite=Strict` cookie
   (`Secure` on HTTPS), valid for 7 days. Only their SHA-256 is stored, so
   signing out, changing a password (other sessions) or removing an account
@@ -38,8 +39,6 @@ gets in can change and publish its content. What the package does:
 
 What a site owner must do:
 
-- Use a long random `CMS_PASSWORD` setup key, and create the first account
-  right after deploying.
 - Editors should use long, unique passwords (10 characters minimum is
   enforced). The lockout slows guessing from one IP; it can't stop guessing
   spread across many.

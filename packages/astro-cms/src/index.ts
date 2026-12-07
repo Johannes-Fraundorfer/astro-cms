@@ -84,7 +84,6 @@ export default function cms({ config, storage = "d1" }: CmsOptions): AstroIntegr
           // Secrets are read through astro:env, which every adapter supports.
           env: {
             schema: {
-              CMS_PASSWORD: envField.string({ context: "server", access: "secret", optional: true }),
               CMS_GITHUB_TOKEN: envField.string({ context: "server", access: "secret", optional: true }),
             },
           },
