@@ -22,7 +22,7 @@ written with the others.
 defineBlock({
   name: "testimonials",            // lowercase, used as _type in content
   title: "Testimonials",           // what editors see
-  icon: "❝",                       // one glyph
+  icon: "quote",                   // Lucide icon name (lucide.dev/icons)
   preview: { title: "heading" },   // list row title (and subtitle/media if useful)
   fields: [
     { name: "heading", type: "string" },
@@ -32,7 +32,7 @@ defineBlock({
 defineBlock({
   name: "quote",
   title: "Quote",
-  icon: "❞",
+  icon: "message-square-quote",
   preview: { title: "author", subtitle: "text" },
   fields: [
     { name: "text", type: "text", rows: 3, required: true },

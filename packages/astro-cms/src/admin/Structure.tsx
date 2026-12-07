@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DocumentType } from "../schema.ts";
 import { api, imageUrl, type DocSummary, type Schema } from "./api.ts";
-import { Icon } from "./Icon.tsx";
+import { Icon, TypeIcon } from "./Icon.tsx";
 import { SortableList } from "./Sortable.tsx";
 import { StatusDot } from "./Status.tsx";
 
@@ -65,7 +65,7 @@ export function Structure({
                     aria-current={t.name === activeType ? "true" : undefined}
                     onClick={() => onType(t)}
                   >
-                    <span className="type-icon">{t.icon ?? "•"}</span>
+                    <span className="type-icon"><TypeIcon type={t} /></span>
                     <span className="type-name">{t.title}</span>
                     {t.kind === "collection" && <Icon name="chevron" size={14} />}
                   </button>

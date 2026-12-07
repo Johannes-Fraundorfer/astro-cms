@@ -1,20 +1,32 @@
 ---
 import { brandMarkDataUri, brandMarkSvg } from "../brand.ts";
-import { safeNext } from "../server/auth.ts";
+import { cmsPassword, safeNext } from "../server/auth.ts";
+import { MIN_PASSWORD, countUsers, normalizeEmail } from "../server/users.ts";
 import "../admin/fonts.css";
 
 export const prerender = false;
 
 const next = safeNext(Astro.url.searchParams.get("next"));
 const error = Astro.url.searchParams.get("error");
+const email = normalizeEmail(Astro.url.searchParams.get("email"));
 const signedOut = Astro.url.searchParams.has("signedOut");
 
+/** With no accounts yet, the page creates the first one instead of signing in. */
+const setup = (await countUsers()) === 0;
+const needsKey = setup && !!cmsPassword();
+const unset = setup && !needsKey && !__CMS_DEV__;
+
 const messages: Record<string, string> = {
-  wrong: "That password isn't right.",
+  wrong: "That email and password don't match an account.",
   locked: "Too many attempts. Try again in 15 minutes.",
-  unset: "No password is set for this site yet. Add a CMS_PASSWORD secret to the Worker.",
+  unset: "No setup key is set for this site yet. Add a CMS_PASSWORD secret to the Worker, then create the first account here.",
+  setupKey: "That setup key isn't right.",
+  mismatch: "The two passwords don't match.",
+  email: "Enter a valid email address.",
+  weak: `Use a password of at least ${MIN_PASSWORD} characters.`,
+  exists: "An account already exists. Sign in with it.",
 };
-const message = error ? (messages[error] ?? "Sign-in failed.") : undefined;
+const message = unset ? messages.unset : error ? (messages[error] ?? "Sign-in failed.") : undefined;
 ---
 
 <!doctype html>
@@ -64,6 +76,7 @@ const message = error ? (messages[error] ?? "Sign-in failed.") : undefined;
       h1 { margin: 0 0 4px; font-size: 20px; }
       p { margin: 0 0 20px; color: var(--text-2); }
       label { display: block; margin-bottom: 6px; font-weight: 600; }
+      input:not([type="hidden"]) + label { margin-top: 14px; }
       input {
         display: block; width: 100%; height: 40px; padding: 0 12px;
         border: 1px solid var(--line-strong); border-radius: 4px;
@@ -87,16 +100,52 @@ const message = error ? (messages[error] ?? "Sign-in failed.") : undefined;
   <body>
     <main>
       <div class="brand"><span class="mark" aria-hidden="true" set:html={brandMarkSvg} /> Astro CMS</div>
-      <h1>Sign in</h1>
-      <p>Enter the editor password to edit this site.</p>
+      {setup ? (
+        <>
+          <h1>Create your account</h1>
+          <p>
+            This site has no editor accounts yet. Create the first one{needsKey ? " with the site's setup key (its CMS_PASSWORD secret)" : ""}. You can add more
+            from the dashboard.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1>Sign in</h1>
+          <p>Sign in with your editor account to edit this site.</p>
+        </>
+      )}
       {message && <div class="notice error" role="alert">{message}</div>}
       {signedOut && !message && <div class="notice info" role="status">You're signed out.</div>}
-      <form method="post" action="/api/cms/auth/login">
-        <input type="hidden" name="next" value={next} />
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required autofocus />
-        <button type="submit">Sign in</button>
-      </form>
+      {!unset && (
+        <form method="post" action={setup ? "/api/cms/auth/setup" : "/api/cms/auth/login"}>
+          <input type="hidden" name="next" value={next} />
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="username" value={email} required autofocus={!email} />
+          <label for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete={setup ? "new-password" : "current-password"}
+            minlength={setup ? MIN_PASSWORD : undefined}
+            required
+            autofocus={!!email}
+          />
+          {setup && (
+            <>
+              <label for="confirm">Repeat password</label>
+              <input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength={MIN_PASSWORD} required />
+            </>
+          )}
+          {needsKey && (
+            <>
+              <label for="setupKey">Setup key</label>
+              <input id="setupKey" name="setupKey" type="password" autocomplete="off" required />
+            </>
+          )}
+          <button type="submit">{setup ? "Create account" : "Sign in"}</button>
+        </form>
+      )}
       <footer><a href="/">Back to the site</a></footer>
     </main>
     <script>
@@ -104,7 +153,7 @@ const message = error ? (messages[error] ?? "Sign-in failed.") : undefined;
         const button = (e.currentTarget as HTMLFormElement).querySelector("button");
         if (button) {
           button.disabled = true;
-          button.textContent = "Signing in…";
+          button.textContent = button.textContent === "Create account" ? "Creating account…" : "Signing in…";
         }
       });
     </script>

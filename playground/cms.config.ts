@@ -14,7 +14,7 @@ export default defineConfig({
       name: "settings",
       title: "General",
       kind: "singleton",
-      icon: "⚙",
+      icon: "settings",
       group: "Global Settings",
       preview: { title: "siteName" },
       fields: [
@@ -26,7 +26,7 @@ export default defineConfig({
       name: "home",
       title: "Home",
       kind: "singleton",
-      icon: "⌂",
+      icon: "house",
       group: "Pages",
       preview: { title: "title" },
       url: "/",
@@ -39,7 +39,7 @@ export default defineConfig({
       name: "articles",
       title: "Articles",
       kind: "collection",
-      icon: "✎",
+      icon: "newspaper",
       group: "Collections",
       preview: { title: "title", subtitle: "excerpt", media: "cover" },
       url: "/articles/{slug}",
@@ -57,7 +57,7 @@ export default defineConfig({
     defineBlock({
       name: "hero",
       title: "Hero",
-      icon: "H",
+      icon: "panel-top",
       preview: { title: "heading", media: "image" },
       fields: [
         { name: "heading", type: "string", required: true },
@@ -70,14 +70,14 @@ export default defineConfig({
     defineBlock({
       name: "text",
       title: "Rich Text",
-      icon: "¶",
+      icon: "text",
       preview: { title: "content" },
       fields: [{ name: "content", type: "richText" }],
     }),
     defineBlock({
       name: "cta",
       title: "Call to Action",
-      icon: "→",
+      icon: "mouse-pointer-click",
       preview: { title: "heading" },
       fields: [{ name: "heading", type: "string", required: true }, { name: "text", type: "text", rows: 2 }, ...button],
     }),

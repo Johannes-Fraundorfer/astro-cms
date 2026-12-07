@@ -18,7 +18,7 @@ import { FormContext, type FormApi } from "./context.ts";
 import { FieldList } from "./Form.tsx";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { Canvas, type CanvasHandle, type CanvasMessage } from "./Canvas.tsx";
-import { Icon } from "./Icon.tsx";
+import { BlockIcon, Icon, TypeIcon } from "./Icon.tsx";
 import { Menu } from "./Menu.tsx";
 import { StatusDot } from "./Status.tsx";
 import { enclosingBlock, getIn, parsePath, pathKey, resolveTarget, setIn, type Path } from "./paths.ts";
@@ -560,7 +560,7 @@ export function Editor({
                 ) : (
                   <>
                     <p className="editor-type">
-                      {type.icon} {type.title}
+                      <TypeIcon type={type} /> {type.title}
                     </p>
                     <h1 className="editor-title">{title}</h1>
                     {translations}
@@ -648,7 +648,7 @@ function ItemHead({
   return (
     <div className="item-head">
       <p className="editor-type">
-        {block.icon} {block.title}
+        <BlockIcon icon={block.icon} /> {block.title}
       </p>
       {renaming ? (
         <input
@@ -720,7 +720,7 @@ function AddSection({ blocks, onPick, onClose }: { blocks: BlockType[]; onPick: 
           {blocks.map((b) => (
             <li key={b.name}>
               <button type="button" className="doc-item" onClick={() => onPick(b)}>
-                <span className="block-icon">{b.icon ?? "•"}</span>
+                <span className="block-icon"><BlockIcon icon={b.icon} size={16} /></span>
                 <span className="block-title">{b.title}</span>
               </button>
             </li>

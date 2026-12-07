@@ -39,6 +39,8 @@ const CLIENT_DEPS = [
   "@dnd-kit/sortable",
   "@dnd-kit/utilities",
   "react-resizable-panels",
+  "lucide-react",
+  "lucide-react/dynamic",
   "@xterm/xterm",
   "@xterm/addon-fit",
 ];
@@ -83,7 +85,6 @@ export default function cms({ config, storage = "d1" }: CmsOptions): AstroIntegr
           env: {
             schema: {
               CMS_PASSWORD: envField.string({ context: "server", access: "secret", optional: true }),
-              CMS_SESSION_SECRET: envField.string({ context: "server", access: "secret", optional: true }),
               CMS_GITHUB_TOKEN: envField.string({ context: "server", access: "secret", optional: true }),
             },
           },

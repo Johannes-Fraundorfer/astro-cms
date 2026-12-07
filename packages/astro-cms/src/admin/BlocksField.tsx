@@ -2,7 +2,7 @@ import { useState } from "react";
 import { emptyData, getBlock, newKey, previewOf, type BlockType, type Field } from "../schema.ts";
 import { imageUrl, type Data } from "./api.ts";
 import { useForm } from "./context.ts";
-import { Icon } from "./Icon.tsx";
+import { BlockIcon, Icon } from "./Icon.tsx";
 import { Menu } from "./Menu.tsx";
 import type { Path } from "./paths.ts";
 import { SortableList } from "./Sortable.tsx";
@@ -41,7 +41,7 @@ export function BlocksField({ field, value, path }: { field: BlocksFieldDef; val
               {handle}
               {renaming === item._key ? (
                 <div className="block-row-main">
-                  <span className="block-icon">{block?.icon ?? <Icon name="doc" />}</span>
+                  <span className="block-icon"><BlockIcon icon={block?.icon} size={16} /></span>
                   <input
                     className="input block-rename"
                     autoFocus
@@ -61,7 +61,7 @@ export function BlocksField({ field, value, path }: { field: BlocksFieldDef; val
               ) : (
                 <button type="button" className="block-row-main" onClick={() => openItem([...path, i])}>
                   <span className="block-icon">
-                    {pv.media ? <img src={imageUrl(pv.media)} alt="" /> : (block?.icon ?? <Icon name="doc" />)}
+                    {pv.media ? <img src={imageUrl(pv.media)} alt="" /> : <BlockIcon icon={block?.icon} size={16} />}
                   </span>
                   <span className="block-text">
                     <span className="block-title">
@@ -122,7 +122,7 @@ export function BlocksField({ field, value, path }: { field: BlocksFieldDef; val
             }
             items={blockTypes.map((b) => ({
               label: b.title,
-              icon: <span className="menu-glyph">{b.icon ?? "•"}</span>,
+              icon: <span className="menu-glyph"><BlockIcon icon={b.icon} /></span>,
               onSelect: () => add(b),
             }))}
           />

@@ -148,7 +148,7 @@ button:disabled { cursor: not-allowed; }
 }
 .type-item:hover { background: var(--bg-hover); }
 .type-item.is-active { background: var(--bg-3); }
-.type-icon { width: 16px; text-align: center; color: var(--text-2); }
+.type-icon { display: inline-flex; align-items: center; justify-content: center; width: 16px; color: var(--text-2); }
 .type-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .type-item .icon { color: var(--text-3); }
 .type-list { list-style: none; margin: 0; padding: 0; }
@@ -223,7 +223,7 @@ button:disabled { cursor: not-allowed; }
 
 .editor-scroll { flex: 1; overflow: auto; }
 .editor-doc { max-width: 640px; margin: 0 auto; padding: 40px 28px 80px; }
-.editor-type { margin: 0 0 6px; color: var(--text-2); }
+.editor-type { display: flex; align-items: center; gap: 2px; margin: 0 0 6px; color: var(--text-2); }
 .editor-title { margin: 0 0 24px; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
 .notice {
   padding: 10px 12px; border-radius: var(--radius);
@@ -355,7 +355,7 @@ select.input { appearance: auto; }
 .block-rename { height: 30px; min-height: 30px; }
 .dialog-rename { flex: 1; height: 32px; min-height: 32px; font-weight: 600; }
 .dialog-head h2 .btn-icon { width: 24px; height: 24px; }
-.menu-glyph { display: inline-block; width: 16px; text-align: center; color: var(--text-2); }
+.menu-glyph { display: inline-flex; align-items: center; justify-content: center; width: 16px; color: var(--text-2); }
 
 .dialog-backdrop {
   position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
@@ -376,6 +376,16 @@ select.input { appearance: auto; }
 .dialog-body { padding: 22px 22px 28px; overflow: auto; }
 .dialog-foot { display: flex; justify-content: flex-end; padding: 10px 12px; border-top: 1px solid var(--line); }
 .picker-list { overflow: auto; }
+
+.users { display: flex; flex-direction: column; gap: 24px; }
+.users h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; }
+.users p { margin: 8px 0 0; }
+.user-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius); }
+.user-list li { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 12px; }
+.user-list li + li { border-top: 1px solid var(--line); }
+.user-email { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-form { display: flex; gap: 8px; }
+.user-form .input { flex: 1; min-width: 0; }
 
 .toasts { position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 100; }
 .toast {

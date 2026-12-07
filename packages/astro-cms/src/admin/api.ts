@@ -17,8 +17,10 @@ export interface Schema {
   i18n?: { locales: Locale[]; defaultLocale: string };
   /** Live site, when set: the dashboard reports when a publish is deployed. */
   deployUrl?: string;
-  /** False when the dashboard runs without a login (astro dev with no CMS_PASSWORD). */
+  /** False when the dashboard runs without a login (astro dev with no accounts yet). */
   signedIn: boolean;
+  /** The signed-in editor. */
+  user?: { id: string; email: string };
   /** Whether the site has a media bucket, so video fields can upload. */
   videoUploads: boolean;
   /** Sidebar order of content types as editors arranged it; types not listed follow in config order. */
@@ -84,6 +86,14 @@ export interface Asset {
   deletable: boolean;
 }
 
+export interface UserAccount {
+  id: string;
+  email: string;
+  createdAt: number;
+  /** The signed-in editor's own account. */
+  me: boolean;
+}
+
 export class ApiError extends Error {
   constructor(message: string, public status: number, public detail?: unknown) {
     super(message);
@@ -145,6 +155,13 @@ export const api = {
   translate: (type: string, id: string) =>
     call<DocDetail>(`${doc(type, id)}/translate`, { method: "POST", body: "{}" }),
   saveTypeOrder: (types: string[]) => call<{ ok: true }>("order", { method: "PUT", body: JSON.stringify({ types }) }),
+  users: () => call<UserAccount[]>("users", undefined, ""),
+  addUser: (email: string, password: string) =>
+    call<UserAccount>("users", { method: "POST", body: JSON.stringify({ email, password }) }, ""),
+  removeUser: (id: string) =>
+    call<{ ok: true; signedOut: boolean }>(`users/${encodeURIComponent(id)}`, { method: "DELETE", body: "{}" }, ""),
+  changePassword: (current: string, password: string) =>
+    call<{ ok: true }>("users/me/password", { method: "PUT", body: JSON.stringify({ current, password }) }, ""),
   assets: () => call<Asset[]>("assets"),
   removeAsset: (value: string) => call<{ ok: true }>(`assets?value=${encodeURIComponent(value)}`, { method: "DELETE" }),
   setAssetAlt: (value: string, alt: string, updateUses: boolean) =>

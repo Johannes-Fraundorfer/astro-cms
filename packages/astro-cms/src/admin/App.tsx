@@ -6,6 +6,7 @@ import { api, features, setLocale, type Deploy, type DocSummary, type Schema } f
 import { DeployChip } from "./Deploy.tsx";
 import { Editor } from "./Editor.tsx";
 import { MediaView } from "./Media.tsx";
+import { UsersDialog } from "./Users.tsx";
 import { DocList, Structure, type BulkAction } from "./Structure.tsx";
 import { Icon } from "./Icon.tsx";
 
@@ -64,6 +65,7 @@ export default function App() {
   const [showTerminal, setShowTerminal] = useState(() => store.get("terminal") === "shown");
   const [showStructure, setShowStructure] = useState(true);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [showUsers, setShowUsers] = useState(false);
   const terminalPanel = usePanelRef();
   const structurePanel = usePanelRef();
   const listPanel = usePanelRef();
@@ -298,9 +300,14 @@ export default function App() {
           <a className="btn btn-ghost" href="/" target="_blank" rel="noreferrer">
             <Icon name="external" size={14} /> Site
           </a>
+          <button type="button" className="btn btn-ghost" title={schema.user ? `Signed in as ${schema.user.email}` : undefined} onClick={() => setShowUsers(true)}>
+            <Icon name="users" size={14} /> Users
+          </button>
           {schema.signedIn && (
             <form method="post" action="/api/cms/auth/logout">
-              <button type="submit" className="btn btn-ghost">Sign out</button>
+              <button type="submit" className="btn btn-ghost" title={schema.user ? `Signed in as ${schema.user.email}` : undefined}>
+                Sign out
+              </button>
             </form>
           )}
         </div>
@@ -412,6 +419,8 @@ export default function App() {
           </Group>
         </Panel>
       </Group>
+
+      {showUsers && <UsersDialog onClose={() => setShowUsers(false)} toast={toast} signedIn={schema.signedIn} />}
 
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((t) => (

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getType, linkTargets, newKey, type Field, type LinkValue } from "../schema.ts";
 import { api, imageUrl, type DocSummary } from "./api.ts";
 import { useForm } from "./context.ts";
-import { Icon } from "./Icon.tsx";
+import { Icon, TypeIcon } from "./Icon.tsx";
 import type { Path } from "./paths.ts";
 import { SortableList } from "./Sortable.tsx";
 import { StatusDot } from "./Status.tsx";
@@ -16,7 +16,7 @@ function RefCard({ docRef: r, onOpen }: { docRef: string; onOpen?: () => void })
   const type = getType(config, r.slice(0, r.indexOf(":")));
   return (
     <button type="button" className="ref-card" onClick={onOpen} disabled={!onOpen}>
-      <span className="block-icon">{doc?.media ? <img src={imageUrl(doc.media)} alt="" /> : (type?.icon ?? <Icon name="doc" />)}</span>
+      <span className="block-icon">{doc?.media ? <img src={imageUrl(doc.media)} alt="" /> : <TypeIcon type={type} size={16} />}</span>
       <span className="block-text">
         <span className="block-title">{doc?.title ?? <em>Missing document</em>}</span>
         <span className="block-subtitle">{type?.title}</span>

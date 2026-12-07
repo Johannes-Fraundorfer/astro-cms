@@ -21,5 +21,7 @@ declare namespace App {
     /** Set while rendering inside the dashboard canvas: pages read drafts. */
     cmsPreview?: boolean;
     cmsDrafts?: Promise<Map<string, Record<string, unknown>>>;
+    /** The signed-in editor, on dashboard and API requests that needed a login. */
+    cmsUser?: import("./server/users.ts").User;
   }
 }

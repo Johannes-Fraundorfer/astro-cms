@@ -3,6 +3,30 @@
 Entries marked **Action needed** require changes in sites that upgrade; the
 `cms-upgrade` skill works through them.
 
+## 0.6.0
+
+**Action needed**: editors sign in with their own accounts now.
+
+- Editor accounts: each editor signs in with an email and password, stored
+  in the site's D1 database (`cms_users`). Passwords are hashed with
+  PBKDF2-SHA256; sessions are random tokens kept server-side, so signing
+  out, changing a password or removing an account ends them at once.
+- The **Users** button in the top bar lists accounts, adds and removes
+  them, and changes your own password. Every account has the same rights.
+- `CMS_PASSWORD` no longer signs anyone in. It's the setup key: on a site
+  with no accounts, `/admin/login` asks for it once to create the first
+  account. After upgrading, open `/admin/login` and create yours.
+- `CMS_SESSION_SECRET` is no longer used; it can be deleted from the Worker.
+  Everyone is signed out once by the upgrade.
+- Under `astro dev`, the dashboard needs no login until the local database
+  has an account.
+- All dashboard icons come from Lucide (lucide-react). In the content list,
+  pages show a page icon, the home page (`url: "/"`) a house, and
+  collections with a `url` (templates) a stack of pages.
+- `icon` on types and blocks takes a Lucide icon name in kebab-case
+  (`settings`, `quote`, see lucide.dev/icons). Old one-character glyphs still
+  show as text; replace them with Lucide names for a consistent look.
+
 ## 0.5.8
 
 No changes needed in sites.

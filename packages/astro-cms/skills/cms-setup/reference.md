@@ -44,7 +44,7 @@ defineType({
   name: "projects",            // lowercase kebab-case: folder name in src/content, the id in refs, part of dashboard URLs
   title: "Projects",
   kind: "collection",          // or "singleton" (exactly one document, id = name)
-  icon: "◆",                   // one glyph
+  icon: "folder",              // Lucide icon name; pages and templates get page icons automatically
   group: "Collections",        // heading in the structure pane
   preview: { title: "title", subtitle: "client", media: "cover" }, // list rows
   url: "/work/{slug}",         // public path; omit for types without a page
@@ -59,7 +59,7 @@ defineType({
 Reusable field groups for `blocks` fields (page sections, cards, menu items):
 
 ```ts
-defineBlock({ name: "hero", title: "Hero", icon: "H", preview: { title: "heading", media: "image" }, fields: [/* … */] });
+defineBlock({ name: "hero", title: "Hero", icon: "panel-top", preview: { title: "heading", media: "image" }, fields: [/* … */] });
 ```
 
 `preview` is optional on blocks: without it, rows show the block's title (useful
@@ -209,8 +209,7 @@ Secrets, read through `astro:env`:
 
 | Name | Where | Purpose |
 | --- | --- | --- |
-| `CMS_PASSWORD` | Worker secret; `.dev.vars` locally (optional) | Dashboard login. Without it, `astro dev` needs no login and a deployed site refuses all logins. Use a long random value: logins are limited to 10 failures per IP per 15 minutes, which slows guessing but can't stop it from many IPs. |
-| `CMS_SESSION_SECRET` | Worker secret (recommended) | Random value mixed into the session signing key, so a stolen session cookie can't be used to guess the password offline. Changing it, or the password, signs everyone out. |
+| `CMS_PASSWORD` | Worker secret; `.dev.vars` locally (optional) | Setup key: needed to create the first editor account while there is none. Editors then sign in with email and password (accounts in D1, `cms_users`). Without it a deployed site can't be set up. Logins are limited to 10 failures per IP per 15 minutes. |
 | `CMS_GITHUB_TOKEN` | Worker secret | Fine-grained token, Contents read/write (+ Checks read for failed-build reporting) on the site repo only. Needed to publish from the deployed dashboard. |
 
 Tokens and passwords are the site owner's to create and paste. Never ask for

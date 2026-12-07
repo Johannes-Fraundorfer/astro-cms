@@ -1,34 +1,24 @@
 import { getSecret } from "astro:env/server";
 import { database as connect } from "virtual:cms/storage";
+import { countUsers } from "./users.ts";
 
 export const SESSION_COOKIE = "cms_session";
-const SESSION_DAYS = 7;
 const MAX_FAILURES = 10;
 const WINDOW_MS = 15 * 60 * 1000;
 
+/**
+ * The site's setup key: with no accounts yet, whoever creates the first one
+ * must know it. Once accounts exist it no longer signs anyone in.
+ */
 export const cmsPassword = () => getSecret("CMS_PASSWORD") || undefined;
 
-/** Logins are required on a deployed site, and locally once a password is set in .dev.vars. */
-export const authRequired = () => !__CMS_DEV__ || !!cmsPassword();
+/**
+ * Logins are required on a deployed site. Under `astro dev` they're required
+ * once the local database has an account (or `.dev.vars` sets CMS_PASSWORD).
+ */
+export const authRequired = async () => !__CMS_DEV__ || !!cmsPassword() || (await countUsers()) > 0;
 
 const encoder = new TextEncoder();
-
-const b64url = (bytes: ArrayBuffer) =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-
-/**
- * The signing key derives from the password, so changing it ends every session.
- * With CMS_SESSION_SECRET set, the key also needs that random secret, so a
- * stolen session cookie can't be used to guess the password offline. Without
- * it, a fixed salt is used (the package's old name, so renaming it didn't sign
- * anyone out).
- */
-async function key(password: string) {
-  const secret = getSecret("CMS_SESSION_SECRET");
-  const material = secret ? `astro-cms-session:${secret}:${password}` : `lumos-cms-session:${password}`;
-  const raw = await crypto.subtle.digest("SHA-256", encoder.encode(material));
-  return crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
-}
 
 export function timingSafeEqual(a: string, b: string) {
   const x = encoder.encode(a);
@@ -36,21 +26,6 @@ export function timingSafeEqual(a: string, b: string) {
   let diff = x.length ^ y.length;
   for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
   return diff === 0;
-}
-
-export async function createSession(password: string) {
-  const expires = Date.now() + SESSION_DAYS * 86400_000;
-  const sig = await crypto.subtle.sign("HMAC", await key(password), encoder.encode(`v1.${expires}`));
-  return { value: `v1.${expires}.${b64url(sig)}`, maxAge: SESSION_DAYS * 86400 };
-}
-
-export async function verifySession(token: string | undefined) {
-  const password = cmsPassword();
-  if (!password || !token) return false;
-  const [version, expires, sig] = token.split(".");
-  if (version !== "v1" || !sig || !(Number(expires) > Date.now())) return false;
-  const expected = await crypto.subtle.sign("HMAC", await key(password), encoder.encode(`v1.${expires}`));
-  return timingSafeEqual(sig, b64url(expected));
 }
 
 /* ---------------------------- Brute-force limit ---------------------------- */

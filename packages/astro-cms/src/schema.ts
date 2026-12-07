@@ -53,7 +53,7 @@ export interface Preview {
 export interface BlockType {
   name: string;
   title: string;
-  /** Single character or short glyph shown in lists. */
+  /** A Lucide icon name in kebab-case (lucide.dev/icons), e.g. `quote`. Defaults to `box`. */
   icon?: string;
   /** What a block's row shows in lists. Without it, rows show the block's title. */
   preview?: Preview;
@@ -65,6 +65,11 @@ export interface DocumentType {
   title: string;
   /** `singleton` types hold exactly one document whose id is the type name. */
   kind: "collection" | "singleton";
+  /**
+   * A Lucide icon name in kebab-case (lucide.dev/icons), e.g. `settings`. Only
+   * used for types without a `url`: pages always show a page icon (the home
+   * page a house), and collections with a `url` a stack of pages.
+   */
   icon?: string;
   /** Heading the type is listed under in the structure pane. */
   group?: string;

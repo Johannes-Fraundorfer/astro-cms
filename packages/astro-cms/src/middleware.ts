@@ -1,5 +1,6 @@
 import { defineMiddleware } from "astro:middleware";
-import { SESSION_COOKIE, authRequired, verifySession } from "./server/auth.ts";
+import { SESSION_COOKIE, authRequired } from "./server/auth.ts";
+import { sessionUser } from "./server/users.ts";
 import { overlayScript } from "./overlay.ts";
 
 const PROTECTED = /^\/(admin|api\/cms|_cms)(\/|$)/;
@@ -11,8 +12,12 @@ const PUBLIC = /^\/(admin\/login|api\/cms\/auth\/|_cms\/version$|_cms\/(asset|me
 /** Everything the dashboard uses sits behind a session cookie from /admin/login. */
 async function checkAuth(ctx: Parameters<Parameters<typeof defineMiddleware>[0]>[0]) {
   if (!PROTECTED.test(ctx.url.pathname) || PUBLIC.test(ctx.url.pathname)) return undefined;
-  if (!authRequired()) return undefined;
-  if (await verifySession(ctx.cookies.get(SESSION_COOKIE)?.value)) return undefined;
+  if (!(await authRequired())) return undefined;
+  const user = await sessionUser(ctx.cookies.get(SESSION_COOKIE)?.value);
+  if (user) {
+    ctx.locals.cmsUser = user;
+    return undefined;
+  }
   if (ctx.url.pathname.startsWith("/admin")) {
     return ctx.redirect(`/admin/login?next=${encodeURIComponent(ctx.url.pathname + ctx.url.search)}`, 302);
   }

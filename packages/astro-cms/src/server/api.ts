@@ -38,7 +38,18 @@ import {
 } from "./db.ts";
 import { current, getDoc, listDocs, summarize, type Doc } from "./content.ts";
 import { sanitizeDoc } from "./sanitize.ts";
-import { authRequired } from "./auth.ts";
+import { SESSION_COOKIE, authRequired } from "./auth.ts";
+import {
+  UserError,
+  countUsers,
+  createUser,
+  deleteUser,
+  getUser,
+  listUsers,
+  normalizeEmail,
+  passwordMatches,
+  setPassword,
+} from "./users.ts";
 import { ASSET_PREFIX, PUBLISHED_ASSET_DIR, assetWrite, commit, type FileWrite } from "./publish.ts";
 import { deployState } from "./deploy.ts";
 import { VideoError, abortUpload, completeUpload, startUpload, uploadPart, videoUploads } from "./videos.ts";
@@ -388,10 +399,56 @@ async function route(ctx: APIContext): Promise<Response> {
       terminalToken: __CMS_DEV__ && config.terminal ? __CMS_DEV_TOKEN__ : undefined,
       publishTarget: config.publish?.target ?? "local",
       deployUrl: config.deploy?.url,
-      signedIn: authRequired(),
+      signedIn: !!ctx.locals.cmsUser,
+      user: ctx.locals.cmsUser ? { id: ctx.locals.cmsUser.id, email: ctx.locals.cmsUser.email } : undefined,
       videoUploads: videoUploads(),
       typeOrder: (await getSetting<string[]>("typeOrder")) ?? [],
     });
+  }
+
+  // Editor accounts. Every signed-in editor can manage them; there are no roles yet.
+  if (parts[0] === "users") {
+    const me = ctx.locals.cmsUser;
+    // A cross-site form can't send JSON, so this keeps other sites from adding accounts while `astro dev` has no login.
+    if (method !== "GET" && !request.headers.get("content-type")?.includes("application/json"))
+      throw new HttpError(415, "Expected JSON");
+    // GET /users
+    if (method === "GET" && !parts[1]) {
+      return json((await listUsers()).map((u) => ({ id: u.id, email: u.email, createdAt: u.created_at, me: u.id === me?.id })));
+    }
+    // POST /users {email, password}
+    if (method === "POST" && !parts[1]) {
+      const { email, password } = await body();
+      try {
+        const user = await createUser(normalizeEmail(email), password as string);
+        return json({ id: user.id, email: user.email, createdAt: user.created_at, me: false });
+      } catch (err) {
+        if (err instanceof UserError) throw new HttpError(400, err.message);
+        throw err;
+      }
+    }
+    // PUT /users/me/password {current, password}
+    if (method === "PUT" && parts[1] === "me" && parts[2] === "password") {
+      if (!me) throw new HttpError(400, "Sign in to change your password.");
+      const { current, password } = await body();
+      if (typeof current !== "string" || !(await passwordMatches(me.id, current)))
+        throw new HttpError(400, "Your current password isn't right.");
+      try {
+        await setPassword(me.id, password as string, ctx.cookies.get(SESSION_COOKIE)?.value);
+      } catch (err) {
+        if (err instanceof UserError) throw new HttpError(400, err.message);
+        throw err;
+      }
+      return json({ ok: true });
+    }
+    // DELETE /users/:id
+    if (method === "DELETE" && parts[1]) {
+      const user = await getUser(parts[1]);
+      if (!user) throw new HttpError(404, "No such account.");
+      if ((await countUsers()) <= 1) throw new HttpError(400, "The last account can't be removed.");
+      await deleteUser(user.id);
+      return json({ ok: true, signedOut: user.id === me?.id });
+    }
   }
 
   // PUT /order {types} → the sidebar order of content types, shared by all editors

@@ -187,19 +187,22 @@ npx astro-cms doctor
 
    ```bash
    npx wrangler secret put CMS_PASSWORD
-   npx wrangler secret put CMS_SESSION_SECRET
    npx wrangler secret put CMS_GITHUB_TOKEN
    ```
 
-   - `CMS_PASSWORD`: the editors' login, and the only thing between the
-     internet and the dashboard. Make it long and random (20+ characters from
-     a password manager).
-   - `CMS_SESSION_SECRET`: any random value, e.g. `openssl rand -base64 32`.
+   - `CMS_PASSWORD`: the setup key. While the site has no editor accounts,
+     `/admin/login` asks for it to create the first one (email and password).
+     After that, editors sign in with their own accounts and add each other
+     under **Users** in the dashboard. Make it long and random.
    - `CMS_GITHUB_TOKEN`: a fine-grained token for the site's repository only,
      with Contents read/write and Checks read.
 
-   Locally, put `CMS_PASSWORD` in `.dev.vars`, or leave it out to use the
-   dashboard without a login under `astro dev`. See
+   Accounts live in the D1 database (`cms_users`; passwords hashed with
+   PBKDF2-SHA256, sessions stored server-side and revoked on sign-out). Under
+   `astro dev` the dashboard needs no login until the local database has an
+   account. Locked out of every account? Run
+   `npx wrangler d1 execute <db> --remote --command "DELETE FROM cms_sessions; DELETE FROM cms_users"`
+   and create a new first account with the setup key. See
    [SECURITY.md](https://github.com/Johannes-Fraundorfer/astro-cms/blob/main/SECURITY.md).
 
 10. Optional, video uploads: bind an R2 bucket as `CMS_MEDIA` and set

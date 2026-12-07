@@ -148,12 +148,10 @@ Tell the user what only they can do, and do the rest:
    `["/admin", "/admin/*", "/api/cms/*", "/_cms/*", "/_image"]`. Without it,
    browser navigations to `/admin` get the static 404 page.
 3. The user sets, in the Cloudflare dashboard or with `npx wrangler secret put`:
-   - `CMS_PASSWORD`: the editors' login. It's the only thing between the
-     internet and the dashboard, so it must be long and random (a password
-     manager's 20+ characters), not a word.
-   - `CMS_SESSION_SECRET`: a random value (`openssl rand -base64 32`, or a
-     password manager). Recommended: without it, a stolen session cookie
-     could be used to guess the password offline.
+   - `CMS_PASSWORD`: the setup key. While there are no editor accounts,
+     `/admin/login` asks for it to create the first account (email and
+     password); editors then add each other under Users in the dashboard.
+     Long and random (a password manager's 20+ characters).
    - `CMS_GITHUB_TOKEN`: a fine-grained token for the site repo only, with
      Contents read/write and Checks read.
    For more protection, put Cloudflare Access in front of `/admin*`.
@@ -165,7 +163,7 @@ Never ask for these values in chat or write them into files.
 
 1. `npx astro-cms doctor` shows no ✗.
 2. `npx astro check` and `npx astro build` pass.
-3. `astro dev` → `/admin` (no login locally unless `.dev.vars` has `CMS_PASSWORD`):
+3. `astro dev` → `/admin` (no login locally until the local database has an account):
    every type opens, pages show on the canvas, clicking text edits it in place,
    clicking a section opens it in the right panel, and publishing a small change
    writes the JSON file (local) or commits it (GitHub).

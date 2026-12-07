@@ -1,52 +1,96 @@
-import type { APIRoute } from "astro";
+import type { APIContext, APIRoute } from "astro";
 import {
   SESSION_COOKIE,
   clearFailures,
   cmsPassword,
-  createSession,
   isLockedOut,
   recordFailure,
   safeNext,
   timingSafeEqual,
 } from "../server/auth.ts";
+import {
+  UserError,
+  checkCredentials,
+  countUsers,
+  createSession,
+  createUser,
+  endSession,
+  normalizeEmail,
+} from "../server/users.ts";
 
 export const prerender = false;
 
-const back = (redirect: (path: string, status?: 301 | 302 | 303 | 307 | 308) => Response, next: string, error: string) =>
-  redirect(`/admin/login?error=${error}&next=${encodeURIComponent(next)}`, 303);
+const back = (ctx: APIContext, next: string, error: string, email = "") =>
+  ctx.redirect(
+    `/admin/login?error=${error}&next=${encodeURIComponent(next)}${email ? `&email=${encodeURIComponent(email)}` : ""}`,
+    303,
+  );
 
-/** `POST /api/cms/auth/login` (form post from the login page) and `POST /api/cms/auth/logout`. */
-export const POST: APIRoute = async ({ params, request, cookies, redirect, clientAddress }) => {
-  if (params.action === "logout") {
-    cookies.delete(SESSION_COOKIE, { path: "/" });
-    return redirect("/admin/login?signedOut=1", 303);
-  }
-  if (params.action !== "login") return new Response("Not found", { status: 404 });
-
-  const form = await request.formData();
-  const next = safeNext(form.get("next")?.toString() ?? null);
-  const password = cmsPassword();
-  if (!password) return back(redirect, next, "unset");
-
-  const ip = request.headers.get("cf-connecting-ip") ?? clientAddress ?? "unknown";
-  if (await isLockedOut(ip)) return back(redirect, next, "locked");
-
-  const given = form.get("password")?.toString() ?? "";
-  if (!timingSafeEqual(given, password)) {
-    await recordFailure(ip);
-    // Slows down guessing without needing a timer per client.
-    await new Promise((r) => setTimeout(r, 600));
-    return back(redirect, next, "wrong");
-  }
-
-  await clearFailures(ip);
-  const session = await createSession(password);
-  cookies.set(SESSION_COOKIE, session.value, {
+async function signIn(ctx: APIContext, userId: string, next: string) {
+  const session = await createSession(userId);
+  ctx.cookies.set(SESSION_COOKIE, session.value, {
     path: "/",
     httpOnly: true,
-    secure: new URL(request.url).protocol === "https:",
+    secure: new URL(ctx.request.url).protocol === "https:",
     sameSite: "strict",
     maxAge: session.maxAge,
   });
-  return redirect(next, 303);
+  return ctx.redirect(next, 303);
+}
+
+/** Slows down guessing without needing a timer per client. */
+const pause = () => new Promise((r) => setTimeout(r, 600));
+
+/**
+ * Form posts from the login page:
+ * - `POST /api/cms/auth/login` {email, password}
+ * - `POST /api/cms/auth/setup` {email, password, setupKey}: the first account, only while there is none
+ * - `POST /api/cms/auth/logout`
+ */
+export const POST: APIRoute = async (ctx) => {
+  const { params, request, cookies, clientAddress } = ctx;
+  if (params.action === "logout") {
+    await endSession(cookies.get(SESSION_COOKIE)?.value).catch(() => {});
+    cookies.delete(SESSION_COOKIE, { path: "/" });
+    return ctx.redirect("/admin/login?signedOut=1", 303);
+  }
+  if (params.action !== "login" && params.action !== "setup") return new Response("Not found", { status: 404 });
+
+  const form = await request.formData();
+  const next = safeNext(form.get("next")?.toString() ?? null);
+  const email = normalizeEmail(form.get("email")?.toString());
+  const password = form.get("password")?.toString() ?? "";
+
+  const ip = request.headers.get("cf-connecting-ip") ?? clientAddress ?? "unknown";
+  if (await isLockedOut(ip)) return back(ctx, next, "locked", email);
+
+  if (params.action === "setup") {
+    if ((await countUsers()) > 0) return back(ctx, next, "exists");
+    const key = cmsPassword();
+    // A deployed site can only be claimed by someone who knows its CMS_PASSWORD.
+    if (!key && !__CMS_DEV__) return back(ctx, next, "unset");
+    if (key && !timingSafeEqual(form.get("setupKey")?.toString() ?? "", key)) {
+      await recordFailure(ip);
+      await pause();
+      return back(ctx, next, "setupKey", email);
+    }
+    if (password !== (form.get("confirm")?.toString() ?? "")) return back(ctx, next, "mismatch", email);
+    try {
+      const user = await createUser(email, password);
+      await clearFailures(ip);
+      return signIn(ctx, user.id, next);
+    } catch (err) {
+      if (err instanceof UserError) return back(ctx, next, /email/i.test(err.message) ? "email" : "weak", email);
+      throw err;
+    }
+  }
+
+  const user = email && password ? await checkCredentials(email, password) : undefined;
+  if (!user) {
+    await recordFailure(ip);
+    await pause();
+    return back(ctx, next, "wrong", email);
+  }
+  await clearFailures(ip);
+  return signIn(ctx, user.id, next);
 };
