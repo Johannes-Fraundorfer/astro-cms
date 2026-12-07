@@ -60,9 +60,13 @@ export function DeployChip({ deploy, onDone }: { deploy: Deploy & { title: strin
   }
   const slow = now - deploy.since > SLOW;
   return (
-    <span className={`deploy-chip${slow ? " is-slow" : ""}`} role="status" title={`Publishing "${deploy.title}"`}>
+    <span
+      className={`deploy-chip${slow ? " is-slow" : ""}`}
+      role="status"
+      title={`Publishing "${deploy.title}". Changes usually reach the live site within 2–5 minutes.`}
+    >
       <span className="spinner" aria-hidden="true" />
-      {slow ? "Deploy is taking longer than usual" : "Deploying…"}
+      {slow ? "Deploy is taking longer than usual" : "Deploying… usually 2–5 min"}
       {slow && (
         <button type="button" className="btn btn-icon btn-ghost" aria-label="Dismiss" onClick={onDone}>
           <Icon name="close" size={12} />

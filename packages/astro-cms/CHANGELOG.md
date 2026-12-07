@@ -13,6 +13,8 @@ No changes needed in sites.
 - Docs: the GitHub token only needs Contents read/write. Checks read is
   optional (GitHub doesn't offer it for every fine-grained token); without
   it the deploy chip can't tell a failed build from a slow one.
+- After publishing to GitHub, the dashboard says changes take about 2–5
+  minutes to reach the live site (in the toast and the deploy chip).
 - New: `npx astro-cms list-users` and `npx astro-cms delete-user <email>`
   (both take `--local`). The last account can't be deleted.
 

@@ -194,8 +194,9 @@ export function Editor({
       setData(latest.current);
       setErrors(new Map());
       onChanged(d);
-      if (d.deploy && config.publish?.target === "github") onPublished(d.deploy, d.title);
-      toast("Published");
+      const deploying = !!d.deploy && config.publish?.target === "github";
+      if (deploying) onPublished(d.deploy!, d.title);
+      toast(deploying ? "Published. It takes about 2–5 minutes to show on the live site." : "Published");
     } catch (err) {
       if (err instanceof ApiError && err.fieldErrors.length) {
         setErrors(new Map(err.fieldErrors.map((e) => [e.path, e.message])));

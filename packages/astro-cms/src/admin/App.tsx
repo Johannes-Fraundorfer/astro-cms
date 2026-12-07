@@ -81,7 +81,7 @@ export default function App() {
   const toast = useCallback((message: string, tone: "error" | "info" = "info") => {
     const id = Date.now() + Math.random();
     setToasts((t) => [...t, { id, message, tone }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === "error" ? 7000 : 3000);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === "error" || message.length > 40 ? 7000 : 3000);
   }, []);
 
   const refreshIndex = useCallback(() => {
