@@ -10,6 +10,9 @@ No changes needed in sites.
 - `create-user` against the live database reported a failure (and printed
   wrangler's raw output) even though the account was created. Fixed, and
   `--reset-password` now works on live databases too.
+- Docs: the GitHub token only needs Contents read/write. Checks read is
+  optional (GitHub doesn't offer it for every fine-grained token); without
+  it the deploy chip can't tell a failed build from a slow one.
 - New: `npx astro-cms list-users` and `npx astro-cms delete-user <email>`
   (both take `--local`). The last account can't be deleted.
 

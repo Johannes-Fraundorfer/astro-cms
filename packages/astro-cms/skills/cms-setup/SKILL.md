@@ -149,7 +149,8 @@ Tell the user what only they can do, and do the rest:
    browser navigations to `/admin` get the static 404 page.
 3. The user sets, in the Cloudflare dashboard or with `npx wrangler secret put`:
    - `CMS_GITHUB_TOKEN`: a fine-grained token for the site repo only, with
-     Contents read/write and Checks read.
+     Contents read/write (Checks read too if offered: optional, for
+     failed-build reporting).
    For more protection, put Cloudflare Access in front of `/admin*`.
 4. The user creates the first editor account themselves, in their own
    terminal: `npx astro-cms create-user <their email>`. It asks for the

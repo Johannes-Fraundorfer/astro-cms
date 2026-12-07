@@ -190,7 +190,8 @@ npx astro-cms doctor
    ```
 
    - `CMS_GITHUB_TOKEN`: a fine-grained token for the site's repository only,
-     with Contents read/write and Checks read.
+     with Contents read/write. (Checks read, where GitHub offers it, also lets
+     the dashboard report failed builds; publishing works without it.)
 
 10. The first editor account, from the project folder (needs your wrangler
     login; the password is typed in the terminal and only its hash is sent):

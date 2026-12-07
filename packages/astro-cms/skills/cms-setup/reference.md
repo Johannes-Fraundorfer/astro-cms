@@ -209,7 +209,7 @@ Secrets, read through `astro:env`:
 
 | Name | Where | Purpose |
 | --- | --- | --- |
-| `CMS_GITHUB_TOKEN` | Worker secret | Fine-grained token, Contents read/write (+ Checks read for failed-build reporting) on the site repo only. Needed to publish from the deployed dashboard. |
+| `CMS_GITHUB_TOKEN` | Worker secret | Fine-grained token, Contents read/write (+ Checks read, if GitHub offers it for the token, for failed-build reporting; optional) on the site repo only. Needed to publish from the deployed dashboard. |
 
 Tokens and passwords are the site owner's to create and paste. Never ask for
 them in chat, write them into files, or print them.

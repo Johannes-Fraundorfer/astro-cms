@@ -43,6 +43,6 @@ What a site owner must do:
   enforced). The lockout slows guessing from one IP; it can't stop guessing
   spread across many.
 - Give `CMS_GITHUB_TOKEN` access to the site's repository only (fine-grained,
-  Contents read/write, Checks read).
+  Contents read/write; Checks read is optional).
 - For more protection, put Cloudflare Access (or similar) in front of
   `/admin*` and `/api/cms/*`.
