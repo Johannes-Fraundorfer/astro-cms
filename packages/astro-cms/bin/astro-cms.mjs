@@ -6,11 +6,11 @@
 //   npx astro-cms sync-skills   refresh the skills from the installed version
 //   npx astro-cms doctor        check the site's setup and say what's missing
 //   npx astro-cms create-user   add an editor account to the site's D1 database
+//   npx astro-cms delete-user   remove one; list-users lists them
 
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync, lstatSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { pbkdf2Sync, randomBytes, randomUUID } from "node:crypto";
-import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -339,31 +339,33 @@ function wranglerBin() {
   }
 }
 
-/** Runs SQL against the site's D1 database through wrangler; returns the parsed `--json` results. */
+/**
+ * Runs SQL against the site's D1 database through wrangler; returns one
+ * `{ results, meta }` per statement. The SQL goes as `--command` (not
+ * `--file`, which on remote databases reports only totals) and holds no
+ * passwords, only their hashes.
+ */
 function d1(database, where, statements) {
-  const file = join(tmpdir(), `astro-cms-${randomUUID()}.sql`);
-  writeFileSync(file, statements.join(";\n") + ";\n", { mode: 0o600 });
+  const args = ["d1", "execute", database, `--${where}`, "--command", statements.join("; "), "--json", "--yes"];
+  const run = spawnSync(process.execPath, [wranglerBin(), ...args], {
+    cwd: site,
+    encoding: "utf8",
+    stdio: ["inherit", "pipe", "pipe"],
+  });
+  const out = run.stdout ?? "";
+  let parsed;
   try {
-    const args = ["d1", "execute", database, `--${where}`, "--file", file, "--json", "--yes"];
-    const run = spawnSync(process.execPath, [wranglerBin(), ...args], {
-      cwd: site,
-      encoding: "utf8",
-      stdio: ["inherit", "pipe", "pipe"],
-    });
-    let parsed;
-    try {
-      parsed = JSON.parse(run.stdout);
-    } catch {
-      /* not JSON: an error message */
-    }
-    if (run.status !== 0 || !Array.isArray(parsed)) {
-      const message = parsed?.error?.text ?? `${run.stdout ?? ""}${run.stderr ?? ""}`.trim();
-      throw new Error(message || `wrangler exited with ${run.status}`);
-    }
-    return parsed;
-  } finally {
-    rmSync(file, { force: true });
+    // Wrangler may log progress before the JSON.
+    const start = out.search(/^\s*[[{]/m);
+    parsed = start === -1 ? undefined : JSON.parse(out.slice(start));
+  } catch {
+    /* not JSON: an error message */
   }
+  if (run.status !== 0 || !Array.isArray(parsed)) {
+    const message = parsed?.error?.text ?? `${out}${run.stderr ?? ""}`.trim();
+    throw new Error(message || `wrangler exited with ${run.status}`);
+  }
+  return parsed;
 }
 
 /** Reads a line without echoing it (for passwords). */
@@ -446,7 +448,34 @@ async function createAccount({ email, where, reset, database }) {
   say(`✓ Account created for ${email}. Sign in at /admin.`);
 }
 
-async function createUserCommand(argv) {
+async function deleteAccount({ email, where, database }) {
+  email = String(email ?? "").trim().toLowerCase();
+  const results = d1(database, where, [
+    ...USER_TABLES,
+    `SELECT (SELECT COUNT(*) FROM cms_users WHERE email = ${sql(email)}) AS found, (SELECT COUNT(*) FROM cms_users) AS total`,
+  ]);
+  const { found, total } = results.at(-1)?.results?.[0] ?? {};
+  if (!found) throw new Error(`There's no account for ${email} in the ${where} database.`);
+  if (total <= 1) throw new Error(`${email} is the only account. Create another first, so the site isn't left without one.`);
+  d1(database, where, [
+    `DELETE FROM cms_sessions WHERE user_id IN (SELECT id FROM cms_users WHERE email = ${sql(email)})`,
+    `DELETE FROM cms_users WHERE email = ${sql(email)}`,
+  ]);
+  say(`✓ Removed ${email}. Its sessions were signed out.`);
+}
+
+function listAccounts({ where, database }) {
+  const results = d1(database, where, [...USER_TABLES, "SELECT email, created_at FROM cms_users ORDER BY created_at"]);
+  const rows = results.at(-1)?.results ?? [];
+  if (!rows.length) say(`No accounts in the ${where} database "${database}".`);
+  else {
+    say(`Accounts in the ${where} database "${database}":`);
+    for (const r of rows) say(`  ${r.email}  (created ${new Date(r.created_at).toISOString().slice(0, 10)})`);
+  }
+}
+
+/** create-user, delete-user and list-users. */
+async function accountCommand(command, argv) {
   requireAstroSite();
   const { values: flags, positionals } = parseArgs({
     args: argv,
@@ -464,12 +493,15 @@ async function createUserCommand(argv) {
     console.error("No D1 database is bound as CMS_DB in the wrangler config. Add one first, or pass --database <name>.");
     process.exit(1);
   }
-  if (!positionals[0]) {
-    console.error("Usage: npx astro-cms create-user <email> [--local] [--reset-password]");
+  if (!positionals[0] && command !== "list-users") {
+    console.error(`Usage: npx astro-cms ${command} <email> [--local]${command === "create-user" ? " [--reset-password]" : ""}`);
     process.exit(1);
   }
+  const where = flags.local ? "local" : "remote";
   try {
-    await createAccount({ email: positionals[0], where: flags.local ? "local" : "remote", reset: !!flags["reset-password"], database });
+    if (command === "list-users") listAccounts({ where, database });
+    else if (command === "delete-user") await deleteAccount({ email: positionals[0], where, database });
+    else await createAccount({ email: positionals[0], where, reset: !!flags["reset-password"], database });
   } catch (err) {
     console.error(err.message);
     process.exit(1);
@@ -584,7 +616,7 @@ else if (command === "sync-skills") {
   requireAstroSite();
   syncSkills();
 } else if (command === "doctor") doctor();
-else if (command === "create-user") await createUserCommand(process.argv.slice(3));
+else if (["create-user", "delete-user", "list-users"].includes(command)) await accountCommand(command, process.argv.slice(3));
 else if (command === "--version" || command === "-v") say(version);
 else {
   say(
@@ -596,5 +628,7 @@ else {
     "  doctor        check the site's setup and list what's missing",
     "  create-user   add an editor account: create-user <email> [--local] [--reset-password]",
     "                the password is asked for in the terminal; written with your wrangler login",
+    "  delete-user   remove an editor account: delete-user <email> [--local]",
+    "  list-users    list the editor accounts [--local]",
   );
 }

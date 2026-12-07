@@ -3,6 +3,16 @@
 Entries marked **Action needed** require changes in sites that upgrade; the
 `cms-upgrade` skill works through them.
 
+## 0.6.1
+
+No changes needed in sites.
+
+- `create-user` against the live database reported a failure (and printed
+  wrangler's raw output) even though the account was created. Fixed, and
+  `--reset-password` now works on live databases too.
+- New: `npx astro-cms list-users` and `npx astro-cms delete-user <email>`
+  (both take `--local`). The last account can't be deleted.
+
 ## 0.6.0
 
 **Action needed**: editors sign in with their own accounts now.

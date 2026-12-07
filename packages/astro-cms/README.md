@@ -202,7 +202,8 @@ npx astro-cms doctor
     `npx astro-cms init` offers this too once the D1 database exists. More
     editors are added under **Users** in the dashboard. A deployed site never
     shows a sign-up form. Locked out? The same command with
-    `--reset-password` sets a new one. Add `--local` for the `astro dev`
+    `--reset-password` sets a new one; `list-users` and
+    `delete-user <email>` show and remove accounts. Add `--local` for the `astro dev`
     database (where the dashboard needs no login until it has an account).
 
     Accounts live in D1 (`cms_users`): passwords hashed with PBKDF2-SHA256,
