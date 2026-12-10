@@ -3,6 +3,18 @@
 Entries marked **Action needed** require changes in sites that upgrade; the
 `cms-upgrade` skill works through them.
 
+## 0.6.3
+
+No changes needed in sites.
+
+- The top bar's Form button shows and hides the fields panel on the right,
+  so the canvas can take the full width. The left sidebars no longer have a
+  toggle; they still resize by dragging.
+- Users and Sign out moved from the top bar to the bottom-left corner of
+  the content column.
+- Buttons in the Users dialog are as tall as the fields next to them, and
+  browser autofill no longer turns inputs yellow.
+
 ## 0.6.2
 
 No changes needed in sites.
