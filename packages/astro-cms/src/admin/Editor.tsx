@@ -16,7 +16,7 @@ import {
 import { ApiError, api, timeAgo, type Data, type Deploy, type DocDetail, type DocSummary, type Locale } from "./api.ts";
 import { FormContext, type FormApi } from "./context.ts";
 import { FieldList } from "./Form.tsx";
-import { Group, Panel, Separator } from "react-resizable-panels";
+import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
 import { Canvas, type CanvasHandle, type CanvasMessage } from "./Canvas.tsx";
 import { BlockIcon, Icon, TypeIcon } from "./Icon.tsx";
 import { Menu } from "./Menu.tsx";
@@ -40,6 +40,8 @@ export function Editor({
   onPublished,
   pagePath,
   onPagePath,
+  showForm,
+  onFormShown,
   toast,
 }: {
   config: CmsConfig;
@@ -54,9 +56,19 @@ export function Editor({
   /** The last page shown on the canvas, without a locale prefix: global types (navigation, footer) preview on it. */
   pagePath?: string;
   onPagePath: (path: string) => void;
+  /** Whether the fields panel is open; the top bar's Form button sets it, dragging it shut clears it. */
+  showForm: boolean;
+  onFormShown: (shown: boolean) => void;
   toast: FormApi["toast"];
 }) {
   const type = getType(config, target.type)!;
+  const formPanel = usePanelRef();
+  useEffect(() => {
+    const panel = formPanel.current;
+    if (!panel || panel.isCollapsed() === !showForm) return;
+    if (showForm) panel.expand();
+    else panel.collapse();
+  }, [showForm, formPanel]);
   const localized = isLocalized(config, type);
   // The canvas marks each document by where this locale's version is stored: `home:de/home`.
   const ref = refKey(target.type, localized ? storageId(config, target.id, locale) : target.id);
@@ -488,7 +500,16 @@ export function Editor({
           {canvasBody}
         </Panel>
         <Separator className="sep" />
-        <Panel id="form" defaultSize="29.4" minSize={300} className="pane pane-form">
+        <Panel
+          id="form"
+          panelRef={formPanel}
+          defaultSize={showForm ? "29.4" : "0"}
+          minSize={300}
+          collapsible
+          collapsedSize={0}
+          onResize={(size) => onFormShown(size.asPercentage > 0)}
+          className="pane pane-form"
+        >
           <div className="editor">
             <header className="editor-head">
               <div className="tabs" role="tablist" aria-label="Version">

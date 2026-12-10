@@ -63,11 +63,11 @@ export default function App() {
   const [target, setTarget] = useState<Target>();
   const [index, setIndex] = useState(new Map<string, DocSummary>());
   const [showTerminal, setShowTerminal] = useState(() => store.get("terminal") === "shown");
-  const [showStructure, setShowStructure] = useState(true);
+  // The editor's fields panel, shown and hidden from the top bar so the canvas can take the full width.
+  const [showForm, setShowForm] = useState(true);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [showUsers, setShowUsers] = useState(false);
   const terminalPanel = usePanelRef();
-  const structurePanel = usePanelRef();
   const listPanel = usePanelRef();
 
   const config = useMemo<CmsConfig | null>(
@@ -240,19 +240,13 @@ export default function App() {
     }
   };
 
-  const toggle = (which: "terminal" | "structure") => {
-    const panel = which === "terminal" ? terminalPanel.current : structurePanel.current;
-    const shown = which === "terminal" ? showTerminal : showStructure;
-    if (which === "terminal") {
-      setShowTerminal(!shown);
-      store.set("terminal", shown ? "hidden" : "shown");
-    } else setShowStructure(!shown);
-    // The content types and a collection's document list hide and show together.
-    const panels = which === "structure" ? [panel, listPanel.current] : [panel];
-    for (const p of panels) {
-      if (shown) p?.collapse();
-      else p?.expand();
-    }
+  const toggle = (which: "terminal") => {
+    const panel = terminalPanel.current;
+    const shown = showTerminal;
+    setShowTerminal(!shown);
+    store.set("terminal", shown ? "hidden" : "shown");
+    if (shown) panel?.collapse();
+    else panel?.expand();
   };
 
   /* -------------------------------- Render ------------------------------- */
@@ -294,7 +288,7 @@ export default function App() {
               <Icon name="terminal" size={14} /> Terminal
             </button>
           )}
-          <button type="button" className={`btn btn-ghost${showStructure ? " is-on" : ""}`} aria-pressed={showStructure} onClick={() => toggle("structure")}>
+          <button type="button" className={`btn btn-ghost${showForm ? " is-on" : ""}`} aria-pressed={showForm} onClick={() => setShowForm(!showForm)}>
             <Icon name="panelRight" size={14} /> Form
           </button>
           <a className="btn btn-ghost" href="/" target="_blank" rel="noreferrer">
@@ -316,13 +310,11 @@ export default function App() {
       <Group className="panes" orientation="horizontal">
         <Panel
           id="structure"
-          panelRef={structurePanel}
           defaultSize={190}
           minSize={140}
           maxSize={360}
           collapsible
           collapsedSize={0}
-          onResize={(size) => setShowStructure(size.asPercentage > 0)}
           className="pane pane-structure"
         >
           <Structure
@@ -386,6 +378,8 @@ export default function App() {
                   onPublished={(d, title) => setDeploy({ ...d, title })}
                   pagePath={pagePath}
                   onPagePath={setPagePath}
+                  showForm={showForm}
+                  onFormShown={setShowForm}
                   toast={toast}
                 />
               ) : (
