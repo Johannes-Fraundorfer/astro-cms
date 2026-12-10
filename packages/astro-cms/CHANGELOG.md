@@ -3,6 +3,16 @@
 Entries marked **Action needed** require changes in sites that upgrade; the
 `cms-upgrade` skill works through them.
 
+## 0.6.2
+
+No changes needed in sites.
+
+- On the dark dashboard the brand's teal primary flips to light blue with
+  blue-gray text: Publish, Save alt text, adding a user, changing a
+  password and the sign-in button. Switches that are on and the upload
+  progress bar are light blue too.
+- Every button uses medium weight (500).
+
 ## 0.6.1
 
 No changes needed in sites.
