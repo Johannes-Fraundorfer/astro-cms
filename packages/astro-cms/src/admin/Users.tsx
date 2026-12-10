@@ -181,7 +181,7 @@ export function UsersDialog({ onClose, toast, signedIn }: { onClose: () => void;
                   value={next}
                   onChange={(e) => setNext(e.target.value)}
                 />
-                <button type="submit" className="btn" disabled={busy}>
+                <button type="submit" className="btn btn-primary" disabled={busy}>
                   Change
                 </button>
               </form>
