@@ -1,6 +1,6 @@
 :root {
-  /* Brand: blue-gray #212738 surfaces, teal #187795 primary, light blue
-     #b0ceff on dark, peach #f7c59f and pink #d88c9a accents, Satoshi. */
+  /* Brand: blue-gray #212738 surfaces; the teal #187795 primary flips to light
+     blue #b0ceff on these dark surfaces; peach #f7c59f and pink #d88c9a accents, Satoshi. */
   --bg: #171b27;
   --bg-1: #1c2130;
   --bg-2: #212738;
@@ -11,8 +11,6 @@
   --text: #e8eaf0;
   --text-2: #a9aec0;
   --text-3: #858b9f;
-  --primary: #187795;
-  --primary-hover: #13627b;
   --accent: #b0ceff;
   --accent-hover: #c6dcff;
   --accent-bg: #263552;
@@ -278,8 +276,8 @@ select.input { appearance: auto; }
   border: 1px solid var(--line-strong); background: var(--bg-3); display: inline-flex;
 }
 .switch-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--text-2); transition: transform 0.15s; }
-.switch[aria-checked="true"] { background: var(--primary); border-color: var(--primary); }
-.switch[aria-checked="true"] .switch-thumb { transform: translateX(16px); background: #fff; }
+.switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+.switch[aria-checked="true"] .switch-thumb { transform: translateX(16px); background: #212738; }
 
 .fieldset { border-left: 2px solid var(--line); padding-left: 16px; }
 
@@ -319,7 +317,7 @@ select.input { appearance: auto; }
 .image-alt .input { margin-top: 8px; }
 .video-preview { width: 100%; aspect-ratio: 16 / 9; }
 .progress { width: 100%; max-width: 240px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.progress-bar { height: 100%; background: var(--primary); transition: width 0.2s; }
+.progress-bar { height: 100%; background: var(--accent); transition: width 0.2s; }
 
 .richtext { border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg-1); }
 .richtext:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
