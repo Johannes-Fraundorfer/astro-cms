@@ -314,7 +314,7 @@ function AssetDetails({
                 </label>
               )}
               <div className="asset-row">
-                <button type="button" className="btn btn-primary" disabled={saving || (!dirty && !updateUses)} onClick={saveAlt}>
+                <button type="button" className="btn btn-light" disabled={saving || (!dirty && !updateUses)} onClick={saveAlt}>
                   {saving ? "Saving…" : "Save alt text"}
                 </button>
               </div>

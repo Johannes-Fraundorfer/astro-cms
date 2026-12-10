@@ -110,6 +110,9 @@ button:disabled { cursor: not-allowed; }
 .btn-icon { width: 30px; padding: 0; }
 .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+/* The brand's primary inverted for dark surfaces: light blue with blue-gray text (9:1). */
+.btn-light { background: var(--accent); border-color: var(--accent); color: #212738; }
+.btn-light:hover:not(:disabled) { background: #c6dcff; border-color: #c6dcff; }
 .btn-add { align-self: flex-start; color: var(--text-2); border-style: dashed; background: transparent; }
 .btn-add:hover:not(:disabled) { color: var(--text); }
 .icon { flex: none; }
