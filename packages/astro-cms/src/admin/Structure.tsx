@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DocumentType } from "../schema.ts";
 import { api, imageUrl, type DocSummary, type Schema } from "./api.ts";
 import { Icon, TypeIcon } from "./Icon.tsx";
@@ -12,6 +12,7 @@ export function Structure({
   onType,
   mediaActive,
   onMedia,
+  footer,
   toast,
 }: {
   schema: Schema;
@@ -19,6 +20,8 @@ export function Structure({
   onType: (type: DocumentType) => void;
   mediaActive: boolean;
   onMedia: () => void;
+  /** Pinned to the bottom of the column: account actions (Users, Sign out). */
+  footer?: ReactNode;
   toast: (message: string, tone?: "error" | "info") => void;
 }) {
   const [order, setOrder] = useState(schema.typeOrder);
@@ -88,6 +91,7 @@ export function Structure({
             <span className="type-name">Media</span>
           </button>
         </div>
+        {footer && <div className="structure-foot">{footer}</div>}
       </nav>
     </div>
   );

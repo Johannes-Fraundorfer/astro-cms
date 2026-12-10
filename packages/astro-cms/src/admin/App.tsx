@@ -294,16 +294,6 @@ export default function App() {
           <a className="btn btn-ghost" href="/" target="_blank" rel="noreferrer">
             <Icon name="external" size={14} /> Site
           </a>
-          <button type="button" className="btn btn-ghost" title={schema.user ? `Signed in as ${schema.user.email}` : undefined} onClick={() => setShowUsers(true)}>
-            <Icon name="users" size={14} /> Users
-          </button>
-          {schema.signedIn && (
-            <form method="post" action="/api/cms/auth/logout">
-              <button type="submit" className="btn btn-ghost" title={schema.user ? `Signed in as ${schema.user.email}` : undefined}>
-                Sign out
-              </button>
-            </form>
-          )}
         </div>
       </header>
 
@@ -322,6 +312,26 @@ export default function App() {
             activeType={activeType}
             onType={onType}
             toast={toast}
+            footer={
+              <>
+                <button type="button" className="type-item" title={schema.user ? `Signed in as ${schema.user.email}` : undefined} onClick={() => setShowUsers(true)}>
+                  <span className="type-icon">
+                    <Icon name="users" size={14} />
+                  </span>
+                  <span className="type-name">Users</span>
+                </button>
+                {schema.signedIn && (
+                  <form method="post" action="/api/cms/auth/logout">
+                    <button type="submit" className="type-item" title={schema.user ? `Signed in as ${schema.user.email}` : undefined}>
+                      <span className="type-icon">
+                        <Icon name="logout" size={14} />
+                      </span>
+                      <span className="type-name">Sign out</span>
+                    </button>
+                  </form>
+                )}
+              </>
+            }
             mediaActive={activeType === MEDIA}
             onMedia={() => {
               setActiveType(MEDIA);

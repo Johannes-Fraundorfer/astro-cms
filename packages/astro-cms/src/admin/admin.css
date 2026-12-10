@@ -131,6 +131,9 @@ button:disabled { cursor: not-allowed; }
 
 .structure { display: grid; grid-template-columns: 1fr; height: 100%; min-height: 0; }
 .structure-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; }
+/* Account actions sit in the column's bottom-left corner, below everything else. */
+.structure-foot { margin-top: auto; padding: 24px 6px 10px; display: flex; flex-direction: column; gap: 2px; }
+.structure-foot form { margin: 0; }
 .pane-structure { border-right: 0; }
 .col-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -264,6 +267,12 @@ button:disabled { cursor: not-allowed; }
   background: var(--bg-1); color: var(--text); outline: none;
 }
 .input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* Browser autofill paints its own yellow background; keep the field dark. */
+.input:-webkit-autofill, .input:-webkit-autofill:hover, .input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text); caret-color: var(--text);
+  box-shadow: 0 0 0 1000px var(--bg-1) inset; transition: background-color 9999s;
+}
+.input:-webkit-autofill:focus { box-shadow: 0 0 0 1000px var(--bg-1) inset, 0 0 0 1px var(--accent); }
 .input[readonly] { background: transparent; color: var(--text-2); }
 textarea.input { resize: vertical; }
 .input-narrow { max-width: 240px; }
@@ -387,6 +396,7 @@ select.input { appearance: auto; }
 .user-email { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-form { display: flex; gap: 8px; }
 .user-form .input { flex: 1; min-width: 0; }
+.user-form .btn { height: auto; }
 
 .toasts { position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 100; }
 .toast {
