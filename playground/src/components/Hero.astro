@@ -1,21 +1,20 @@
 ---
 import { Image } from "astro:assets";
-import { cmsAttrs, cmsImage, cmsLinkAttrs, cmsVideo } from "@johannes-fraundorfer/astro-cms/runtime";
+import { cmsAttrs, cmsImage, cmsVideo } from "@johannes-fraundorfer/astro-cms/runtime";
+import Buttons, { type Button } from "./Buttons.astro";
 
 interface Props {
   heading?: string;
   text?: string;
-  buttonLabel?: string;
-  buttonHref?: unknown;
+  buttons?: Button[];
   image?: unknown;
   video?: unknown;
   /** CMS field path of this section. */
   path?: string;
 }
 
-const { heading, text, buttonLabel, buttonHref, image, video, path = "" } = Astro.props;
+const { heading, text, buttons, image, video, path = "" } = Astro.props;
 const cms = cmsAttrs(Astro);
-const link = await cmsLinkAttrs(Astro, buttonHref);
 const img = cmsImage(image);
 const vid = cmsVideo(video);
 ---
@@ -24,7 +23,7 @@ const vid = cmsVideo(video);
   <div>
     <h1 {...cms.field(`${path}.heading`, "text", "Heading")}>{heading}</h1>
     <p {...cms.field(`${path}.text`, "multiline", "Text")}>{text}</p>
-    {buttonLabel && <a class="button" {...link} {...cms.field(`${path}.buttonLabel`, "text", "Button")}>{buttonLabel}</a>}
+    <Buttons buttons={buttons} path={`${path}.buttons`} />
   </div>
   {vid ? (
     <video autoplay muted loop playsinline aria-label={vid.title} aria-hidden={vid.title ? undefined : "true"} {...cms.field(`${path}.video`, "video", "Video")}>

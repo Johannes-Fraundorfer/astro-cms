@@ -42,6 +42,12 @@ Work through each **Action needed** entry in order, oldest first. Typical kinds:
 Keep the site's own customizations: its content model, components and styling
 are the site's, not the package's.
 
+Entries marked **Recommended** change how sites should be modelled (for
+example: pages as section blocks, buttons as blocks with links). They are not
+required to keep working. List them for the user with what they'd gain, and
+apply one only on their yes: change the config and components, then convert
+the content JSON with a script so no text is lost, and check the diff.
+
 ## 4. Verify
 
 1. `npx astro-cms doctor` shows no ✗.

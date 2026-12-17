@@ -15,6 +15,21 @@ No changes needed in sites. Optional: name the site in `cms.config.ts`.
   neither, tabs read "Dashboard" and "Sign in · Astro CMS" as before.
 - `astro-cms init` asks for the site name (`--site-name`).
 
+**Recommended** (not required to keep working): model pages as section
+blocks and buttons as blocks with their own link. The `cms-setup` and
+`cms-add-block` skills now make both a rule:
+
+- Every page type has one `sections` field of blocks, one block per section
+  component, so editors add, remove, reorder and reuse sections. Pages whose
+  sections are fixed `object` fields should move to blocks.
+- Every section with calls to action has a `buttons` field of the standard
+  `button` block (text, link, style), rendered by one shared `Buttons`
+  component. A "Button Label" string with the target in code can't be
+  relinked from the dashboard. The block and component are in the
+  `cms-setup` reference; the playground's Hero and Call to Action use them.
+- The `cms-upgrade` skill lists **Recommended** entries for the user and
+  converts config, components and content only on their yes.
+
 ## 0.6.3
 
 No changes needed in sites.

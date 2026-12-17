@@ -119,7 +119,11 @@ npx astro-cms doctor
 
 3. Describe the content in `cms.config.ts` with `defineConfig`, `defineType`
    and `defineBlock` from `@johannes-fraundorfer/astro-cms/config`. Type names
-   are lowercase kebab-case (`case-studies`). Optionally give the site a
+   are lowercase kebab-case (`case-studies`). Build pages from section
+   blocks (a `sections` field) and give every section with calls to action a
+   `buttons` list of button blocks, each with its own link, so editors control
+   which sections a page has and where its buttons go; the `cms-setup`
+   skill's reference has the standard button block. Optionally give the site a
    name with `site: { name: "M-Chem" }`: browser tabs then read
    "Dashboard · M-Chem" and "Sign in · M-Chem", and the name sits next to the
    logo, so several sites' dashboards are easy to tell apart. Without it the

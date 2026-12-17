@@ -66,6 +66,57 @@ defineBlock({ name: "hero", title: "Hero", icon: "panel-top", preview: { title: 
 `preview` is optional on blocks: without it, rows show the block's title (useful
 for a block whose only field is a list).
 
+#### The standard button block
+
+Every site gets this block, and every section with calls to action a
+`buttons` field that uses it. Adjust the `style` options to the site's button
+variants; keep the field names, so components and content stay alike across
+sites.
+
+```ts
+const buttons: Field = { name: "buttons", type: "blocks", of: ["button"] };
+
+defineBlock({
+  name: "button",
+  title: "Button",
+  icon: "mouse-pointer-click",
+  preview: { title: "label" },
+  fields: [
+    { name: "label", title: "Button Text", type: "string", required: true },
+    { name: "link", type: "link", required: true },
+    { name: "style", type: "select", options: [{ title: "Primary", value: "primary" }, { title: "Secondary", value: "secondary" }], description: "Primary when empty." },
+  ],
+}),
+// in a section block: fields: [{ name: "heading", type: "string" }, buttons, …]
+```
+
+Stored as `"buttons": [{ "_type": "button", "_key": "…", "label": "Contact", "link": { "_ref": "contact:contact" }, "style": "primary" }]`.
+A link to a section of a page is `{ "href": "/about#careers" }`.
+
+One shared component renders them (`src/components/Buttons.astro`):
+
+```astro
+---
+import { cmsAttrs, cmsLinkAttrs } from "@johannes-fraundorfer/astro-cms/runtime";
+export type Button = { _key?: string; label?: string; link?: unknown; style?: "primary" | "secondary" };
+const { buttons = [], path = "", locale } = Astro.props as { buttons?: Button[]; path?: string; locale?: string };
+const cms = cmsAttrs(Astro);
+const shown = await Promise.all(buttons.map(async (b, i) => ({ ...b, i, attrs: await cmsLinkAttrs(Astro, b.link, locale) })));
+---
+{shown.some((b) => b.label) && (
+  <div class="buttons">
+    {shown.map((b) => b.label && (
+      <a class:list={["button", b.style === "secondary" && "secondary"]} {...b.attrs} {...cms.field(`${path}.${b.i}`, "block", "Button")}>
+        <span {...cms.field(`${path}.${b.i}.label`, "text", "Button Text")}>{b.label}</span>
+      </a>
+    ))}
+  </div>
+)}
+```
+
+Sections call `<Buttons buttons={buttons} path={\`${path}.buttons\`} locale={locale} />`.
+The playground's Hero and Call to Action blocks are a working example.
+
 ### Fields
 
 Every field: `name`, optional `title`, `description`, `required` (blocks publishing while empty).

@@ -64,6 +64,26 @@ text, image and link, decide:
 - **Code**: layout, styling, logos, icons, form logic, anything an editor
   could break or would never change.
 
+Two rules shape every model. They are what makes the dashboard worth having:
+editors get structure (they can't break the design) and control (they decide
+what goes on a page, in which order, and where it links).
+
+1. **Pages are made of section blocks.** Every page type gets one `sections`
+   field of type `blocks`, and every section component on the site (hero,
+   feature grid, testimonials, CTA band) is a `block` in it. Editors can then
+   add, remove, reorder and reuse sections on any page. Never model a page's
+   sections as fixed `object` fields (`hero: {…}`, `intro: {…}`): that locks
+   the page to today's layout and every new section needs a developer. The
+   only fields outside `sections` are the page's own: SEO title and
+   description, and for collections the slug and the fields lists and cards
+   read (title, excerpt, cover, date).
+2. **Every button is a block with its own link.** A section with calls to
+   action has a `buttons` field (`blocks` of the standard `button` block:
+   text, link, style; see reference.md). Never a bare "Button Label" string
+   with the target hard-coded in the component: editors must be able to
+   change where a button goes, add a second one or remove it. A lone text
+   link (a card's "Read more") is a `link` field next to its label.
+
 Then map it onto types and blocks:
 
 | Site has | Model it as |
@@ -73,7 +93,8 @@ Then map it onto types and blocks:
 | Site-wide text (name, default description) | `singleton` "General", no `url` |
 | Navigation and footer | `singleton`s without `url` but with `previewPath: "/"`; menu items as a `blocks` field (a block with optional sub-links becomes a dropdown) |
 | A page section (hero, text, cards, CTA) | a `block`, used in `sections` |
-| Repeated items inside a section | a `blocks` field of a small block (card, member) |
+| Buttons in a section | a `buttons` field: `blocks` of the standard `button` block |
+| Repeated items inside a section | a `blocks` field of a small block (card, member, column) |
 | A link to another page | a `link` field, not `url` |
 | A list of picked documents | `references` |
 
@@ -85,6 +106,15 @@ Guidelines:
 - Mark fields `required` only when the page breaks without them.
 - Add `i18n` only if the site is multilingual. Then pages move to
   `src/pages/[...locale]/…` (see step 5).
+- A section that only appears on one page is still a block: editors may want
+  it elsewhere later, and it costs nothing.
+- Settings that change how a section looks (image left or right, dark or
+  light background, number of columns) are `select` or `boolean` fields on
+  its block, so one block covers its variants instead of one block each.
+
+Before showing the model, check it against the two rules: no page type with
+section-shaped `object` fields, and no `string` field for a button or link
+text without its link beside it (or, for buttons, without the `button` block).
 
 Show the user the model as a short list (types → fields, blocks → fields) and
 wait for agreement before continuing.
@@ -123,6 +153,8 @@ For each page:
 - In `getStaticPaths` use `BUILD` in place of `Astro`, or `cmsDocumentPaths`.
 - Pages made of sections loop over `sections` and render one component per
   `_type`, passing `path={\`sections.${i}\`}` and the locale.
+- Buttons render through one shared `Buttons` component (reference.md), which
+  every section passes its `buttons` and `` `${path}.buttons` `` to.
 
 For each component that shows CMS content:
 

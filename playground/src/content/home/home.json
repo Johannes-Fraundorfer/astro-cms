@@ -6,10 +6,17 @@
       "_key": "hero0001",
       "heading": "Lorem ipsum dolor sit amet",
       "text": "Consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
-      "buttonLabel": "Read the articles",
-      "buttonHref": {
-        "href": "/articles"
-      },
+      "buttons": [
+        {
+          "_type": "button",
+          "_key": "btn00001",
+          "label": "Read the articles",
+          "link": {
+            "href": "/articles"
+          },
+          "style": "primary"
+        }
+      ],
       "image": {
         "src": "@/assets/cms/placeholder.svg",
         "alt": "Soft purple and pink gradient"
@@ -25,10 +32,17 @@
       "_key": "cta00001",
       "heading": "Excepteur sint occaecat",
       "text": "Cupidatat non proident, sunt in culpa qui officia deserunt.",
-      "buttonLabel": "Get in touch",
-      "buttonHref": {
-        "href": "mailto:hello@example.com"
-      }
+      "buttons": [
+        {
+          "_type": "button",
+          "_key": "btn00002",
+          "label": "Get in touch",
+          "link": {
+            "href": "mailto:hello@example.com"
+          },
+          "style": "primary"
+        }
+      ]
     }
   ]
 }

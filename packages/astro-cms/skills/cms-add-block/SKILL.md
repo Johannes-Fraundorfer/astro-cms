@@ -47,8 +47,13 @@ Then add the name to every `blocks` field it belongs in, usually
 `sections.of`. Repeated items (quotes, logos, FAQ entries) are their own small
 block inside a `blocks` field, so editors can reorder them.
 
-Reuse existing field helpers (a shared `button` field list, for instance)
-instead of redefining them. Use `link` for anything that points at a page.
+Buttons are never fields of their own: add the site's shared `buttons` field
+(`blocks` of the `button` block, see reference.md) and render it with the
+site's `Buttons` component. If the site has no `button` block yet, add it
+first. Use `link` for anything else that points at a page.
+
+Settings that change the section's look (image side, background, columns) are
+`select` or `boolean` fields on the block, not separate blocks.
 
 ## 3. Write the component
 

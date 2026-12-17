@@ -1,0 +1,36 @@
+---
+import { cmsAttrs, cmsLinkAttrs } from "@johannes-fraundorfer/astro-cms/runtime";
+
+export type Button = { _key?: string; label?: string; link?: unknown; style?: "primary" | "secondary" };
+
+interface Props {
+  buttons?: Button[];
+  /** CMS field path of the list, e.g. `sections.0.buttons`. */
+  path?: string;
+}
+
+const { buttons = [], path = "" } = Astro.props;
+const cms = cmsAttrs(Astro);
+const shown = await Promise.all(
+  buttons.map(async (b, i) => ({ ...b, i, attrs: await cmsLinkAttrs(Astro, b.link) })),
+);
+---
+
+{
+  shown.some((b) => b.label) && (
+    <div class="buttons">
+      {shown.map((b) =>
+        b.label ? (
+          <a class:list={["button", b.style === "secondary" && "secondary"]} {...b.attrs} {...cms.field(`${path}.${b.i}`, "block", "Button")}>
+            <span {...cms.field(`${path}.${b.i}.label`, "text", "Button Text")}>{b.label}</span>
+          </a>
+        ) : null,
+      )}
+    </div>
+  )
+}
+
+<style>
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+  .secondary { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+</style>

@@ -1,9 +1,7 @@
 import { defineBlock, defineConfig, defineType, type Field } from "@johannes-fraundorfer/astro-cms/config";
 
-const button: Field[] = [
-  { name: "buttonLabel", title: "Button Label", type: "string", description: "Leave empty to hide the button." },
-  { name: "buttonHref", title: "Button Link", type: "link" },
-];
+/** Every section with calls to action gets this list, so editors add, remove, reorder and link buttons themselves. */
+const buttons: Field = { name: "buttons", type: "blocks", of: ["button"] };
 
 export default defineConfig({
   site: { name: "Playground" },
@@ -64,7 +62,7 @@ export default defineConfig({
       fields: [
         { name: "heading", type: "string", required: true },
         { name: "text", type: "text", rows: 3 },
-        ...button,
+        buttons,
         { name: "image", type: "image" },
         { name: "video", type: "video", description: "Plays muted on a loop in place of the image." },
       ],
@@ -79,9 +77,20 @@ export default defineConfig({
     defineBlock({
       name: "cta",
       title: "Call to Action",
-      icon: "mouse-pointer-click",
+      icon: "megaphone",
       preview: { title: "heading" },
-      fields: [{ name: "heading", type: "string", required: true }, { name: "text", type: "text", rows: 2 }, ...button],
+      fields: [{ name: "heading", type: "string", required: true }, { name: "text", type: "text", rows: 2 }, buttons],
+    }),
+    defineBlock({
+      name: "button",
+      title: "Button",
+      icon: "mouse-pointer-click",
+      preview: { title: "label" },
+      fields: [
+        { name: "label", title: "Button Text", type: "string", required: true },
+        { name: "link", type: "link", required: true },
+        { name: "style", type: "select", options: [{ title: "Primary", value: "primary" }, { title: "Secondary", value: "secondary" }], description: "Primary when empty." },
+      ],
     }),
   ],
 });
