@@ -36,7 +36,7 @@ import {
   setAssetAlt,
   setSetting,
 } from "./db.ts";
-import { current, getDoc, listDocs, summarize, type Doc } from "./content.ts";
+import { current, getDoc, listDocs, listPending, summarize, type Doc } from "./content.ts";
 import { sanitizeDoc } from "./sanitize.ts";
 import { SESSION_COOKIE, authRequired } from "./auth.ts";
 import {
@@ -116,39 +116,70 @@ async function detail(typeName: string, id: string, locale: string) {
   };
 }
 
-async function publish(origin: string, typeName: string, id: string, locale: string) {
-  const type = requireType(typeName);
-  const doc = await requireDoc(typeName, id, locale);
-  if (doc.status === "missing") throw new HttpError(400, "Create this translation before publishing it");
-  const data = structuredClone(current(doc)) as Data;
+/** A version waiting to be published, as the dashboard lists it. */
+const pendingSummary = (doc: Doc) => ({ ...summarize(doc), typeTitle: requireType(doc.type).title });
 
-  const errors = validate(config, type.fields, data);
-  if (errors.length) throw new HttpError(422, "Fix the highlighted fields before publishing", errors);
+/**
+ * Publishes the whole site: every unpublished change, in every document and
+ * locale, as one commit. All or nothing: if any version fails validation, nothing
+ * is published and the error lists each version with its fields.
+ */
+async function publishSite(origin: string) {
+  const docs = await listPending();
+  if (!docs.length) throw new HttpError(400, "Everything is already published");
 
-  const uploads: { key: string; set: (v: unknown) => void }[] = [];
-  walkImages(config, type.fields, data, (value, set) => {
-    if (value.startsWith(ASSET_PREFIX)) uploads.push({ key: value.slice(ASSET_PREFIX.length), set });
-    else set(normalizeImagePath(value));
-  });
-
-  const writes: FileWrite[] = [];
-  for (const { key, set } of uploads) {
-    writes.push(await assetWrite(key));
-    set(`@/assets/cms/${key}`);
+  // Drafts were sanitised when saved; again here, for drafts saved by older versions.
+  const prepared: { doc: Doc; data: Data }[] = [];
+  const invalid = [];
+  for (const doc of docs) {
+    const fields = requireType(doc.type).fields;
+    const data = structuredClone(current(doc)) as Data;
+    await sanitizeDoc(config, fields, data);
+    const errors = validate(config, fields, data);
+    if (errors.length) invalid.push({ ...pendingSummary(doc), errors });
+    prepared.push({ doc, data });
+  }
+  if (invalid.length) {
+    const n = invalid.length;
+    throw new HttpError(422, `Nothing was published: ${n === 1 ? "1 page needs" : `${n} pages need`} fixing first`, { documents: invalid });
   }
 
-  const out = clean(data) as Data;
-  writes.push({ path: `src/content/${typeName}/${doc.sid}.json`, content: `${JSON.stringify(out, null, 2)}\n` });
+  const writes: FileWrite[] = [];
+  const uploads = new Set<string>();
+  const outputs: { doc: Doc; out: Data }[] = [];
+  for (const { doc, data } of prepared) {
+    const type = requireType(doc.type);
+    const used: { key: string; set: (v: unknown) => void }[] = [];
+    walkImages(config, type.fields, data, (value, set) => {
+      if (value.startsWith(ASSET_PREFIX)) used.push({ key: value.slice(ASSET_PREFIX.length), set });
+      else set(normalizeImagePath(value));
+    });
+    for (const { key, set } of used) {
+      // Two versions using the same new upload add it to the repo once.
+      if (!uploads.has(key)) writes.push(await assetWrite(key));
+      uploads.add(key);
+      set(`@/assets/cms/${key}`);
+    }
+    const out = clean(data) as Data;
+    writes.push({ path: `src/content/${doc.type}/${doc.sid}.json`, content: `${JSON.stringify(out, null, 2)}\n` });
+    outputs.push({ doc, out });
+  }
 
-  const title = summarize(doc).title;
-  const suffix = locale === defaultLocale(config) ? "" : ` (${locale})`;
-  const result = await commit(origin, { writes, deletes: [], message: `content: publish ${type.title} "${title}"${suffix}` });
-  await markPublished(typeName, doc.sid, out);
-  // Published uploads now live in the repo. Other drafts that picked the same
-  // upload keep the /_cms/asset/ path until they publish, so only unused ones go.
+  const named = (doc: Doc) => {
+    const suffix = isLocalized(config, requireType(doc.type)) && locales(config).length > 1 ? ` (${doc.locale})` : "";
+    return `${requireType(doc.type).title} "${summarize(doc).title}"${suffix}`;
+  };
+  const message =
+    docs.length === 1
+      ? `content: publish ${named(docs[0])}`
+      : `content: publish ${docs.length} changes\n\n${docs.map((d) => `- ${named(d)}`).join("\n")}`;
+  const result = await commit(origin, { writes, deletes: [], message });
+  for (const { doc, out } of outputs) await markPublished(doc.type, doc.sid, out);
+  // Published uploads now live in the repo, and every draft that used them is
+  // published with them, so only uploads nothing else points at go.
   const stillUsed = await imageUsage();
-  await Promise.all(uploads.filter(({ key }) => !stillUsed.has(`${ASSET_PREFIX}${key}`)).map(({ key }) => deleteAsset(key)));
-  return result;
+  await Promise.all([...uploads].filter((key) => !stillUsed.has(`${ASSET_PREFIX}${key}`)).map((key) => deleteAsset(key)));
+  return { count: docs.length, deploy: result };
 }
 
 /**
@@ -557,6 +588,18 @@ async function route(ctx: APIContext): Promise<Response> {
     }
   }
 
+  // GET /pending → every version with unpublished changes, all documents and locales
+  if (parts[0] === "pending" && !parts[1] && method === "GET") {
+    return json((await listPending()).map(pendingSummary));
+  }
+
+  // POST /publish → the whole site: every unpublished change in one commit
+  if (parts[0] === "publish" && !parts[1] && method === "POST") {
+    // Read the (empty) body first: an unread request body breaks the next request on the connection in dev.
+    await request.text();
+    return json(await publishSite(url.origin));
+  }
+
   // POST /bulk/:type {action, ids} → one action on several documents
   if (parts[0] === "bulk" && parts[1] && method === "POST") {
     const { action, ids } = (await body()) as { action?: string; ids?: unknown };
@@ -620,11 +663,6 @@ async function route(ctx: APIContext): Promise<Response> {
   }
 
   if (method !== "POST") throw new HttpError(405, "Method not allowed");
-
-  if (action === "publish") {
-    const result = await publish(url.origin, typeName, id, locale);
-    return json({ ...(await detail(typeName, id, locale)), deploy: result });
-  }
 
   // POST …/translate?locale=de → start a translation from the default locale's content
   if (action === "translate") {

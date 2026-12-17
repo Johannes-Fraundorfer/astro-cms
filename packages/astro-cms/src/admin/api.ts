@@ -42,6 +42,17 @@ export interface DocSummary {
   locale?: string;
 }
 
+/** A version with unpublished changes: one document in one locale. */
+export interface PendingDoc extends DocSummary {
+  locale: string;
+  typeTitle: string;
+}
+
+/** A version that stopped a publish, with the fields to fix. */
+export interface InvalidDoc extends PendingDoc {
+  errors: ValidationError[];
+}
+
 export interface DocDetail extends DocSummary {
   draft?: Data;
   published?: Data;
@@ -51,7 +62,7 @@ export interface DocDetail extends DocSummary {
   usedBy: DocSummary[];
   /** Status per locale code, for localized types. */
   translations: Record<string, Status>;
-  /** Set by publish: the commit to watch for on the live site. */
+  /** Set by unpublish: the commit to watch for on the live site. */
   deploy?: Deploy;
 }
 
@@ -103,6 +114,11 @@ export class ApiError extends Error {
   get fieldErrors() {
     return Array.isArray(this.detail) ? (this.detail as ValidationError[]) : [];
   }
+  /** From a site publish: every version that failed validation. */
+  get invalidDocs() {
+    const docs = (this.detail as { documents?: unknown } | undefined)?.documents;
+    return Array.isArray(docs) ? (docs as InvalidDoc[]) : [];
+  }
 }
 
 let locale: string | undefined;
@@ -143,7 +159,10 @@ export const api = {
     call<DocDetail>(doc(type, id), { method: "PUT", body: JSON.stringify({ data }) }, loc),
   create: (type: string, title?: string) =>
     call<DocDetail>(`documents/${encodeURIComponent(type)}`, { method: "POST", body: JSON.stringify({ title }) }),
-  publish: (type: string, id: string) => call<DocDetail>(`${doc(type, id)}/publish`, { method: "POST", body: "{}" }),
+  /** Every version with unpublished changes, in all documents and locales. */
+  pending: () => call<PendingDoc[]>("pending", undefined, ""),
+  /** Publishes the whole site: every pending change, in one commit. */
+  publish: () => call<{ count: number; deploy?: Deploy }>("publish", { method: "POST", body: "{}" }, ""),
   discard: (type: string, id: string) => call<DocDetail>(`${doc(type, id)}/discard`, { method: "POST", body: "{}" }),
   duplicate: (type: string, id: string) =>
     call<DocDetail>(`${doc(type, id)}/duplicate`, { method: "POST", body: "{}" }),

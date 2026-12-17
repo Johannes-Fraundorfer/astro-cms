@@ -17,9 +17,13 @@ the site and its editor are one Cloudflare deployment.
   knows what's clickable. The public pages stay static and fast.
 - **Editors** sign in at `/admin` with the site's password. Changes are saved
   as drafts (in Cloudflare D1) and only go live on **Publish**.
-- **Publish** writes the content as JSON (and new images into
-  `src/assets/cms/`), commits it to the site's GitHub repository, and the host
-  rebuilds. The dashboard shows when the new version is live.
+- **Publish** puts the whole site live at once: every changed page and entry,
+  in every language. It writes the content as JSON (and new images into
+  `src/assets/cms/`), commits it to the site's GitHub repository in one
+  commit, and the host rebuilds. The button shows how many changes are
+  waiting; if any page has an empty required field, nothing is published and
+  the dashboard lists what to fix. The dashboard shows when the new version is
+  live.
 - Your code and the content live in the same repository, so content has
   history, can be reviewed, and moves with the site.
 

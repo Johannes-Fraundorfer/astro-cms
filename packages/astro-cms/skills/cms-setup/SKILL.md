@@ -198,8 +198,9 @@ Never ask for these values in chat or write them into files.
 2. `npx astro check` and `npx astro build` pass.
 3. `astro dev` → `/admin` (no login locally until the local database has an account):
    every type opens, pages show on the canvas, clicking text edits it in place,
-   clicking a section opens it in the right panel, and publishing a small change
-   writes the JSON file (local) or commits it (GitHub).
+   clicking a section opens it in the right panel, and **Publish** (top bar,
+   site-wide) writes the changed JSON files (local) or commits them in one
+   commit (GitHub).
 4. The public pages look exactly as before.
 
 ## Known problems

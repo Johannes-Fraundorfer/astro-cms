@@ -12,8 +12,9 @@ import {
   storageId,
   type BlockType,
   type CmsConfig,
+  type ValidationError,
 } from "../schema.ts";
-import { ApiError, api, timeAgo, type Data, type Deploy, type DocDetail, type DocSummary, type Locale } from "./api.ts";
+import { api, timeAgo, type Data, type Deploy, type DocDetail, type DocSummary, type Locale } from "./api.ts";
 import { FormContext, type FormApi } from "./context.ts";
 import { FieldList } from "./Form.tsx";
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
@@ -42,6 +43,9 @@ export function Editor({
   onPagePath,
   showForm,
   onFormShown,
+  flushRef,
+  refreshKey,
+  fieldErrors,
   toast,
 }: {
   config: CmsConfig;
@@ -59,6 +63,12 @@ export function Editor({
   /** Whether the fields panel is open; the top bar's Form button sets it, dragging it shut clears it. */
   showForm: boolean;
   onFormShown: (shown: boolean) => void;
+  /** Set to this editor's save, so a site publish can wait for unsaved edits first. */
+  flushRef: { current: (() => Promise<unknown>) | null };
+  /** Changes after a site publish: the document reloads its published state. */
+  refreshKey: number;
+  /** Fields that stopped the last site publish, for this document in this locale. */
+  fieldErrors?: ValidationError[];
   toast: FormApi["toast"];
 }) {
   const type = getType(config, target.type)!;
@@ -82,7 +92,6 @@ export function Editor({
   const [focus, setFocus] = useState<Path>();
   const [adding, setAdding] = useState<{ list: Path; index: number; blocks: BlockType[] } | null>(null);
   const [canvasPath, setCanvasPath] = useState<string | undefined>();
-  const [publishing, setPublishing] = useState(false);
   const [showUsedBy, setShowUsedBy] = useState(false);
 
   const canvas = useRef<CanvasHandle>(null);
@@ -196,32 +205,35 @@ export function Editor({
 
   /* ------------------------------ Actions ------------------------------ */
 
-  const publish = async () => {
-    setPublishing(true);
-    try {
-      await flush();
-      const d = await api.publish(target.type, target.id);
-      latest.current = d.draft ?? d.published ?? {};
-      setDetail(d);
-      setData(latest.current);
-      setErrors(new Map());
-      onChanged(d);
-      const deploying = !!d.deploy && config.publish?.target === "github";
-      if (deploying) onPublished(d.deploy!, d.title);
-      toast(deploying ? "Published. It takes about 2–5 minutes to show on the live site." : "Published");
-    } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors.length) {
-        setErrors(new Map(err.fieldErrors.map((e) => [e.path, e.message])));
-        setTab("draft");
-        const first = err.fieldErrors[0].path;
-        const block = enclosingBlock(config, type.fields, latest.current, parsePath(first));
-        openItem(block?.path, { key: first, focusInput: false });
-      }
-      toast(err instanceof Error ? err.message : "Publishing failed", "error");
-    } finally {
-      setPublishing(false);
-    }
-  };
+  useEffect(() => {
+    flushRef.current = flush;
+    return () => {
+      if (flushRef.current === flush) flushRef.current = null;
+    };
+  }, [flush, flushRef]);
+
+  // After a site publish: the draft is now the published version.
+  const firstRefresh = useRef(refreshKey);
+  useEffect(() => {
+    if (refreshKey === firstRefresh.current) return;
+    let live = true;
+    api
+      .get(target.type, target.id)
+      .then((d) => {
+        if (!live) return;
+        setDetail(d);
+        if (!pending.current) {
+          latest.current = d.draft ?? d.published ?? d.fallback ?? {};
+          setData(latest.current);
+        }
+        setErrors(new Map());
+        onChanged(d);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [refreshKey]);
 
   const discard = async () => {
     if (!confirm("Discard all unpublished changes to this document?")) return;
@@ -321,6 +333,18 @@ export function Editor({
     reveal.current = field ?? null;
     if (!field) scroller.current?.scrollTo({ top: 0 });
   }, []);
+
+  // A site publish stopped on this document: mark its fields and open the first.
+  const shownErrors = useRef<ValidationError[] | undefined>(undefined);
+  useEffect(() => {
+    if (!detail || !fieldErrors?.length || shownErrors.current === fieldErrors) return;
+    shownErrors.current = fieldErrors;
+    setErrors(new Map(fieldErrors.map((e) => [e.path, e.message])));
+    setTab("draft");
+    const first = fieldErrors[0].path;
+    const block = enclosingBlock(config, type.fields, latest.current, parsePath(first));
+    openItem(block?.path, { key: first, focusInput: false });
+  }, [detail, fieldErrors, config, type, openItem]);
 
   const focusTarget = focus ? resolveTarget(config, type.fields, data, focus) : undefined;
   const focused = focusTarget?.kind === "block" ? focusTarget : undefined;
@@ -635,9 +659,6 @@ export function Editor({
                   : "Never published"}
               </span>
               <span className={`save-state is-${save}`}>{saveLabel}</span>
-              <button type="button" className="btn btn-primary" disabled={publishing || !hasDraft} onClick={publish}>
-                {publishing ? "Publishing…" : localized && locales.length > 1 ? `Publish ${locale.toUpperCase()}` : "Publish"}
-              </button>
             </footer>
           </div>
         </Panel>

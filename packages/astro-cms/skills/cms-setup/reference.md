@@ -18,6 +18,11 @@ Package `@johannes-fraundorfer/astro-cms`. Entry points:
 - Published images: `src/assets/cms/…`, stored in content as `{ "src": "@/assets/cms/x.png", "alt": "…" }`.
   The `@/*` → `src/*` tsconfig path is required for these to resolve.
 - Drafts and unpublished uploads live in the storage adapter (D1), never in git.
+- Publishing is site-wide: the top bar's one **Publish** button commits every
+  pending draft, in every document and locale, as one commit (`POST
+  /api/cms/publish`; `GET /api/cms/pending` lists what's waiting). If any
+  version fails validation, nothing is published. Discarding changes stays per
+  document.
 - Block items carry `_type`, `_key` (unique, 8 chars) and optionally `_label`
   (an editor's name for the section).
 

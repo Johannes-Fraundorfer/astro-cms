@@ -3,10 +3,24 @@
 Entries marked **Action needed** require changes in sites that upgrade; the
 `cms-upgrade` skill works through them.
 
-## Unreleased
+## 0.7.0
 
-No changes needed in sites. Optional: name the site in `cms.config.ts`.
+No changes needed in sites: no database migration, and published content
+keeps its format. Optional: name the site in `cms.config.ts`.
 
+- **Publishing is site-wide.** One **Publish** button in the top bar replaces
+  "Publish EN" / "Publish DE" at the bottom of each document. It publishes
+  every unpublished change, in every page, entry and language, as one commit,
+  so the site never goes live half-updated. The button shows how many changes
+  are waiting across the whole site (hover lists them), and asks before
+  publishing.
+- All or nothing: if any page has an empty required field, nothing is
+  published. A dialog lists each page and language with the fields to fix;
+  opening one marks its fields. Drafts are sanitised again on publish.
+- Discard changes and Unpublish stay per document.
+- API: `POST /api/cms/publish` (whole site) and `GET /api/cms/pending`
+  replace `POST /api/cms/documents/:type/:id/publish`, which is removed. Only
+  matters for custom scripts that called it.
 - Browser tabs show which site a dashboard belongs to: "Dashboard · M-Chem",
   "Sign in · M-Chem". The site name also sits next to the Astro CMS logo on
   the sign-in card and in the dashboard's top bar.

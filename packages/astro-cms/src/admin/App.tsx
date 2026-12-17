@@ -2,7 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
 import { brandMarkSvg } from "../brand.ts";
 import type { CmsConfig, DocumentType } from "../schema.ts";
-import { api, features, setLocale, type Deploy, type DocSummary, type Schema } from "./api.ts";
+import { ApiError, api, features, setLocale, type Deploy, type DocSummary, type InvalidDoc, type PendingDoc, type Schema } from "./api.ts";
+import { PublishButton, PublishErrors, versionLabel } from "./Publish.tsx";
 import { DeployChip } from "./Deploy.tsx";
 import { Editor } from "./Editor.tsx";
 import { MediaView } from "./Media.tsx";
@@ -67,6 +68,15 @@ export default function App() {
   const [showForm, setShowForm] = useState(true);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [showUsers, setShowUsers] = useState(false);
+  /** Every version with unpublished changes, site-wide: what Publish puts live. */
+  const [pending, setPending] = useState<PendingDoc[] | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [publishKey, setPublishKey] = useState(0);
+  /** What stopped the last publish; kept until a publish succeeds, so its fields stay marked. */
+  const [invalid, setInvalid] = useState<InvalidDoc[] | null>(null);
+  const [showInvalid, setShowInvalid] = useState(false);
+  /** The open editor's save, so Publish can wait for its last edit. */
+  const flushRef = useRef<(() => Promise<unknown>) | null>(null);
   const terminalPanel = usePanelRef();
   const listPanel = usePanelRef();
 
@@ -90,6 +100,30 @@ export default function App() {
       .then((all) => setIndex(new Map(all.map((d) => [`${d.type}:${d.id}`, d]))))
       .catch(() => {});
   }, []);
+
+  const refreshPending = useCallback(() => {
+    return api
+      .pending()
+      .then((p) => {
+        setPending(p);
+        return p;
+      })
+      .catch(() => null);
+  }, []);
+
+  // Coalesces the burst of saves while someone types into one request.
+  const pendingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const refreshPendingSoon = useCallback(() => {
+    clearTimeout(pendingTimer.current);
+    pendingTimer.current = setTimeout(refreshPending, 400);
+  }, [refreshPending]);
+
+  // Other editors publish and edit too: catch up when this tab comes back into view.
+  useEffect(() => {
+    const onFocus = () => refreshPending();
+    addEventListener("focus", onFocus);
+    return () => removeEventListener("focus", onFocus);
+  }, [refreshPending]);
 
   /* ------------------------------ Bootstrap ------------------------------ */
 
@@ -120,6 +154,10 @@ export default function App() {
   useEffect(() => {
     if (schema) refreshIndex();
   }, [locale, schema, refreshIndex]);
+
+  useEffect(() => {
+    if (schema) refreshPending();
+  }, [schema, refreshPending]);
 
   const listType = schema?.types.find((t) => t.name === activeType)?.kind === "collection" ? activeType : undefined;
   useEffect(() => {
@@ -175,6 +213,7 @@ export default function App() {
       setDocs((list) => [d, ...(list ?? [])]);
       setTarget({ type: d.type, id: d.id });
       refreshIndex();
+      refreshPending();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Couldn't create document", "error");
     }
@@ -186,6 +225,7 @@ export default function App() {
   const onChanged = useCallback(
     (d: DocSummary) => {
       setIndex((m) => new Map(m).set(`${d.type}:${d.id}`, d));
+      refreshPendingSoon();
       if (d.type !== activeTypeRef.current) return;
       setDocs((list) => {
         if (!list) return list;
@@ -194,7 +234,7 @@ export default function App() {
         return i === -1 ? [summary, ...list] : list.map((x, j) => (j === i ? summary : x));
       });
     },
-    [],
+    [refreshPendingSoon],
   );
 
   const onDeleted = useCallback(
@@ -206,9 +246,10 @@ export default function App() {
         return next;
       });
       setTarget(undefined);
+      refreshPending();
       toast(`Deleted "${d.title}"`);
     },
-    [toast],
+    [toast, refreshPending],
   );
 
   const onBulk = async (t: DocumentType, action: BulkAction, ids: string[]) => {
@@ -221,6 +262,7 @@ export default function App() {
       const r = await api.bulk(t.name, action, ids);
       setDocs(await api.list(t.name));
       refreshIndex();
+      refreshPending();
       if (target?.type === t.name && ids.includes(target.id)) {
         if (action === "delete") setTarget(undefined);
         else setEditorVersion((v) => v + 1);
@@ -239,6 +281,46 @@ export default function App() {
       return false;
     }
   };
+
+  /** Publishes the whole site: every unpublished change, in every document and language. */
+  const publish = async () => {
+    if (!config) return;
+    setPublishing(true);
+    try {
+      await flushRef.current?.();
+      const list = (await refreshPending()) ?? [];
+      if (!list.length) {
+        toast("Everything is already published");
+        return;
+      }
+      const locales = schema?.i18n?.locales ?? [];
+      const names = list.map((d) => `• ${versionLabel(config, locales, d)}`);
+      const shown = names.length > 12 ? [...names.slice(0, 12), `…and ${names.length - 12} more`] : names;
+      const n = list.length;
+      if (!confirm(`Publish ${n === 1 ? "1 change" : `${n} changes`} to the live site?\n\n${shown.join("\n")}`)) return;
+      const r = await api.publish();
+      setInvalid(null);
+      const what = r.count === 1 ? versionLabel(config, locales, list[0]) : `${r.count} changes`;
+      const deploying = !!r.deploy && schema?.publishTarget === "github";
+      if (deploying) setDeploy({ ...r.deploy!, title: what });
+      toast(deploying ? "Published. It takes about 2–5 minutes to show on the live site." : `Published ${what}`);
+      setPublishKey((k) => k + 1);
+      refreshIndex();
+      if (listType) api.list(listType).then(setDocs).catch(() => {});
+    } catch (err) {
+      if (err instanceof ApiError && err.invalidDocs.length) {
+        setInvalid(err.invalidDocs);
+        setShowInvalid(true);
+      }
+      toast(err instanceof Error ? err.message : "Publishing failed", "error");
+    } finally {
+      setPublishing(false);
+      refreshPending();
+    }
+  };
+
+  /** Errors that stopped the last publish, for the open document in this locale. */
+  const targetErrors = invalid?.find((d) => target && d.type === target.type && d.id === target.id && (!schema?.i18n || d.locale === locale))?.errors;
 
   const toggle = (which: "terminal") => {
     const panel = terminalPanel.current;
@@ -299,6 +381,12 @@ export default function App() {
           <a className="btn btn-ghost" href="/" target="_blank" rel="noreferrer">
             <Icon name="external" size={14} /> Site
           </a>
+          {invalid && !showInvalid && (
+            <button type="button" className="btn btn-ghost publish-fix" onClick={() => setShowInvalid(true)}>
+              {invalid.length === 1 ? "1 page to fix" : `${invalid.length} pages to fix`}
+            </button>
+          )}
+          <PublishButton config={config} locales={schema.i18n?.locales ?? []} pending={pending} publishing={publishing} onPublish={publish} />
         </div>
       </header>
 
@@ -395,6 +483,9 @@ export default function App() {
                   onPagePath={setPagePath}
                   showForm={showForm}
                   onFormShown={setShowForm}
+                  flushRef={flushRef}
+                  refreshKey={publishKey}
+                  fieldErrors={targetErrors}
                   toast={toast}
                 />
               ) : (
@@ -428,6 +519,19 @@ export default function App() {
           </Group>
         </Panel>
       </Group>
+
+      {invalid && showInvalid && (
+        <PublishErrors
+          config={config}
+          locales={schema.i18n?.locales ?? []}
+          docs={invalid}
+          onOpen={(d) => {
+            openDoc(d.type, d.id, schema.i18n ? d.locale : undefined);
+            setShowInvalid(false);
+          }}
+          onClose={() => setShowInvalid(false)}
+        />
+      )}
 
       {showUsers && <UsersDialog onClose={() => setShowUsers(false)} toast={toast} signedIn={schema.signedIn} />}
 

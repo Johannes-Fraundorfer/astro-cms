@@ -136,6 +136,18 @@ export async function getDoc(type: string, id: string, locale = defaultLocale(co
   return { type, id, locale, sid, fallback: current(base), status: "missing" } satisfies Doc;
 }
 
+/**
+ * Every version, in every document and locale, with unpublished changes: what
+ * the next publish puts on the site. Sorted by type order, then title.
+ */
+export async function listPending() {
+  const stored = await storedDocs();
+  const order = new Map(config.types.map((t, i) => [t.name, i]));
+  return [...stored.values()]
+    .filter((d) => d.draft)
+    .sort((a, b) => (order.get(a.type)! - order.get(b.type)!) || a.id.localeCompare(b.id) || a.locale.localeCompare(b.locale));
+}
+
 export const current = (doc: Doc) => doc.draft ?? doc.published ?? doc.fallback ?? {};
 
 export function summarize(doc: Doc) {

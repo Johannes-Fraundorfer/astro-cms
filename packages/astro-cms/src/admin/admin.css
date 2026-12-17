@@ -600,3 +600,23 @@ select.input { appearance: auto; }
 .bulk-bar { padding-left: 17px; }
 .bulk-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 10px 8px; }
 .bulk-actions .btn { height: 28px; padding: 0 8px; font-size: 12px; }
+
+/* Site-wide Publish: one button for every change, in every language. */
+.btn-publish { gap: 8px; }
+.publish-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #212738;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.publish-fix { color: var(--danger, #e5484d); }
+.publish-errors ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 4px; }
+.publish-errors .doc-item { flex-direction: column; align-items: flex-start; gap: 2px; height: auto; padding: 8px 10px; }
+.publish-errors-doc { font-weight: 600; }
+.publish-errors-fields { color: var(--danger, #e5484d); font-size: 12px; }
