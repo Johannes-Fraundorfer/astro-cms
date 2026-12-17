@@ -26,6 +26,7 @@ what you can detect from `package.json`, the wrangler config and
 | Publishing | `github`: publishing commits to the repo and the host rebuilds (live sites). `local`: publishing writes files, the user commits | `--publish github` |
 | Repository and branch (GitHub publishing) | `owner/name`, the branch the host builds from | `--repo owner/name --branch main` |
 | Languages | default first, e.g. `en` or `en,de` | `--locales en,de` |
+| Site name (optional) | shown in the dashboard's tab titles and header, e.g. "Dashboard · M-Chem"; defaults to the live site's hostname | `--site-name "M-Chem"` |
 | Live site URL (optional) | for the deploy status in the dashboard | `--site-url https://…` |
 
 If the framework or host isn't supported yet, stop and say so; don't
@@ -42,7 +43,7 @@ improvise an adapter.
    remove that line.
 3. `npx astro-cms init` with the answers as flags (it can't ask questions when
    an agent runs it). For example:
-   `npx astro-cms init --framework astro --host cloudflare --publish github --repo owner/site --branch main --locales en,de --site-url https://example.com`.
+   `npx astro-cms init --framework astro --host cloudflare --publish github --repo owner/site --branch main --locales en,de --site-name "Example" --site-url https://example.com`.
    It writes a starting `cms.config.ts` from the answers (publishing, languages,
    deploy URL, a General settings type), adds the type reference to
    `src/env.d.ts` and the `@/*` alias to `tsconfig.json`, and installs these

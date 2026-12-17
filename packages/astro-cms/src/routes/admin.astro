@@ -2,6 +2,8 @@
 import { brandMarkDataUri } from "../brand.ts";
 
 export const prerender = false;
+
+const title = __CMS_SITE_NAME__ ? `Dashboard · ${__CMS_SITE_NAME__}` : "Dashboard";
 ---
 
 <!doctype html>
@@ -11,7 +13,7 @@ export const prerender = false;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/svg+xml" href={brandMarkDataUri} />
-    <title>Dashboard</title>
+    <title>{title}</title>
   </head>
   <body>
     <div id="cms-root"></div>

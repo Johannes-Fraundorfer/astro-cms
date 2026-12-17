@@ -399,6 +399,7 @@ async function route(ctx: APIContext): Promise<Response> {
       terminalToken: __CMS_DEV__ && config.terminal ? __CMS_DEV_TOKEN__ : undefined,
       publishTarget: config.publish?.target ?? "local",
       deployUrl: config.deploy?.url,
+      siteName: __CMS_SITE_NAME__ || undefined,
       signedIn: !!ctx.locals.cmsUser,
       user: ctx.locals.cmsUser ? { id: ctx.locals.cmsUser.id, email: ctx.locals.cmsUser.email } : undefined,
       videoUploads: videoUploads(),

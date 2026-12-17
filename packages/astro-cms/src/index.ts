@@ -9,7 +9,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
 import type { IncomingMessage } from "node:http";
-import { configProblems, type CmsConfig } from "./schema.ts";
+import { configProblems, siteName, type CmsConfig } from "./schema.ts";
 
 export interface CmsOptions {
   config: CmsConfig;
@@ -111,6 +111,7 @@ export default function cms({ config, storage = "d1" }: CmsOptions): AstroIntegr
               __CMS_DEV_TOKEN__: JSON.stringify(dev ? token : ""),
               __CMS_BUILD_TIME__: JSON.stringify(Date.now()),
               __CMS_BUILD_SHA__: JSON.stringify(buildSha(root)),
+              __CMS_SITE_NAME__: JSON.stringify(siteName(config, astroConfig.site)),
             },
           },
         });

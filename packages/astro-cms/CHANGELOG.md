@@ -3,6 +3,18 @@
 Entries marked **Action needed** require changes in sites that upgrade; the
 `cms-upgrade` skill works through them.
 
+## Unreleased
+
+No changes needed in sites. Optional: name the site in `cms.config.ts`.
+
+- Browser tabs show which site a dashboard belongs to: "Dashboard · M-Chem",
+  "Sign in · M-Chem". The site name also sits next to the Astro CMS logo on
+  the sign-in card and in the dashboard's top bar.
+- New optional config `site: { name: "M-Chem" }`. Without it the name is the
+  hostname of `deploy.url`, else of Astro's `site` (without `www.`); with
+  neither, tabs read "Dashboard" and "Sign in · Astro CMS" as before.
+- `astro-cms init` asks for the site name (`--site-name`).
+
 ## 0.6.3
 
 No changes needed in sites.

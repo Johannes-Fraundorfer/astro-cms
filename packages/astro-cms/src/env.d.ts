@@ -13,6 +13,8 @@ declare module "virtual:cms/storage" {
 declare const __CMS_DEV__: boolean;
 declare const __CMS_DEV_TOKEN__: string;
 declare const __CMS_BUILD_TIME__: number;
+/** The site's name for tab titles and the dashboard header; empty when there's none. */
+declare const __CMS_SITE_NAME__: string;
 /** The commit this build was made from. */
 declare const __CMS_BUILD_SHA__: string;
 

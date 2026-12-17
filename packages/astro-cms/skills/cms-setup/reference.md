@@ -27,6 +27,7 @@ Package `@johannes-fraundorfer/astro-cms`. Entry points:
 import { defineBlock, defineConfig, defineType } from "@johannes-fraundorfer/astro-cms/config";
 
 export default defineConfig({
+  site: { name: "M-Chem" },                               // optional: tab titles ("Dashboard · M-Chem") and dashboard header; defaults to the deploy.url / Astro site hostname
   publish: { target: "github", github: { repo: "owner/repo", branch: "main" } }, // or { target: "local" }
   deploy: { url: "https://live-site.example" },          // optional: deploy status in the dashboard
   i18n: { defaultLocale: "en", locales: [{ code: "en", title: "English" }, { code: "de", title: "Deutsch" }] }, // optional

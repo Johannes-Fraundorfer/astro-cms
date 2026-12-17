@@ -95,6 +95,12 @@ export interface Locale {
 }
 
 export interface CmsConfig {
+  /**
+   * The site the dashboard belongs to. `name` shows in browser tab titles
+   * ("Dashboard · M-Chem") and next to the logo. Defaults to the hostname of
+   * `deploy.url` or Astro's `site`.
+   */
+  site?: { name?: string };
   /** Embedded terminal in the dashboard. Only ever available under `astro dev`. */
   terminal?: boolean;
   publish?: {
@@ -170,6 +176,21 @@ export const slugify = (value: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
+
+/**
+ * The site's name for tab titles and the dashboard header: `site.name`, else
+ * the hostname of `deploy.url` or Astro's `site` (without `www.`), else empty.
+ */
+export function siteName(config: CmsConfig, astroSite?: string) {
+  const name = config.site?.name?.trim();
+  if (name) return name;
+  for (const url of [config.deploy?.url, astroSite]) {
+    try {
+      if (url) return new URL(url).hostname.replace(/^www\./, "");
+    } catch {}
+  }
+  return "";
+}
 
 export const defaultLocale = (config: CmsConfig) => config.i18n?.defaultLocale ?? "en";
 export const locales = (config: CmsConfig): string[] => config.i18n?.locales.map((l) => l.code) ?? [defaultLocale(config)];

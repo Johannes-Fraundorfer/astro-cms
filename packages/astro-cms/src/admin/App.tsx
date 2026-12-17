@@ -263,6 +263,11 @@ export default function App() {
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: brandMarkSvg }} />
           <span className="brand-name">Astro CMS</span>
+          {schema.siteName && (
+            <span className="brand-site" title={schema.siteName}>
+              {schema.siteName}
+            </span>
+          )}
           {schema.publishTarget === "local" && <span className="brand-env">Local</span>}
         </div>
         <div className="topbar-actions">

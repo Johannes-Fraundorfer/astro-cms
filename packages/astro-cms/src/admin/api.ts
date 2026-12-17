@@ -17,6 +17,8 @@ export interface Schema {
   i18n?: { locales: Locale[]; defaultLocale: string };
   /** Live site, when set: the dashboard reports when a publish is deployed. */
   deployUrl?: string;
+  /** The site's name (`site.name`, or its hostname), for the header. */
+  siteName?: string;
   /** False when the dashboard runs without a login (astro dev with no accounts yet). */
   signedIn: boolean;
   /** The signed-in editor. */

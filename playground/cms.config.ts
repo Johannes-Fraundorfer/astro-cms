@@ -6,6 +6,8 @@ const button: Field[] = [
 ];
 
 export default defineConfig({
+  site: { name: "Playground" },
+
   // Publishing writes the JSON files locally; nothing is committed.
   publish: { target: "local" },
 

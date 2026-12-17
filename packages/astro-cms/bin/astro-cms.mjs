@@ -160,20 +160,22 @@ async function askAll(flags) {
       .split(",")
       .map((l) => l.trim().toLowerCase())
       .filter(Boolean);
+    const siteName = await text("Site name, shown in the dashboard's tab title (optional)", flags["site-name"], "");
     const siteUrl = await text("Live site URL, for deploy status (optional)", flags["site-url"], "");
-    return { framework, host, publish, repo, branch, locales, siteUrl };
+    return { framework, host, publish, repo, branch, locales, siteName, siteUrl };
   } finally {
     rl?.close();
   }
 }
 
 /** A starting cms.config.ts from the answers; the content types are modelled afterwards (cms-setup skill). */
-function starterConfig({ publish, repo, branch, locales, siteUrl }) {
+function starterConfig({ publish, repo, branch, locales, siteName, siteUrl }) {
   const names = { en: "English", de: "Deutsch", fr: "Français", es: "Español", it: "Italiano", nl: "Nederlands", pt: "Português", pl: "Polski" };
   const lines = [
     `import { defineConfig, defineType } from "${PKG}/config";`,
     "",
     "export default defineConfig({",
+    ...(siteName ? [`  site: { name: ${JSON.stringify(siteName)} },`] : []),
     publish === "github"
       ? `  publish: { target: "github", github: { repo: "${repo}", branch: "${branch}" } },`
       : `  publish: { target: "local" },`,
@@ -242,6 +244,7 @@ async function init(argv) {
       repo: { type: "string" },
       branch: { type: "string" },
       locales: { type: "string" },
+      "site-name": { type: "string" },
       "site-url": { type: "string" },
       yes: { type: "boolean", short: "y" },
     },
@@ -284,6 +287,7 @@ async function init(argv) {
     answers.repo && `--repo ${answers.repo}`,
     answers.branch && `--branch ${answers.branch}`,
     `--locales ${answers.locales.join(",")}`,
+    answers.siteName && `--site-name ${JSON.stringify(answers.siteName)}`,
     answers.siteUrl && `--site-url ${answers.siteUrl}`,
   ]
     .filter(Boolean)
@@ -623,7 +627,7 @@ else {
     `astro-cms ${version}`,
     "",
     "  init          ask about the stack, then write config, types and the agent skills",
-    "                flags: --framework --host --publish --repo --branch --locales --site-url --yes",
+    "                flags: --framework --host --publish --repo --branch --locales --site-name --site-url --yes",
     "  sync-skills   refresh the skills after updating the package",
     "  doctor        check the site's setup and list what's missing",
     "  create-user   add an editor account: create-user <email> [--local] [--reset-password]",
